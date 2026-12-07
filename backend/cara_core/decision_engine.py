@@ -68,9 +68,9 @@ def evaluate_decision(health: dict, driver: dict, ers_exact: float) -> dict:
             because.append(f"ERS {show_near(ers, 85)} ≥ 85")
         else:
             if brake_critical:
-                because.append(f"brake health {js_num(health['brakes'])} < 30")
+                because.append(f"brake health {show_near(health['brakes'], 30)} < 30")
             if engine_critical:
-                because.append(f"engine health {js_num(health['engine'])} < 25")
+                because.append(f"engine health {show_near(health['engine'], 25)} < 25")
             because += driver_reasons if impaired else [f"ERS {show_near(ers, 60)} ≥ 60"]
     elif rest:
         priority = 2
@@ -84,7 +84,7 @@ def evaluate_decision(health: dict, driver: dict, ers_exact: float) -> dict:
         priority = 4
         if vhs_exact < TABLE_II["vhs_service"]:
             because.append(f"VHS {show_near(vhs_exact, 60)} < 60")
-        because += [f"{COMPONENT_LABELS[k].lower()} health {js_num(health[k])} < 40" for k in low]
+        because += [f"{COMPONENT_LABELS[k].lower()} health {show_near(health[k], 40)} < 40" for k in low]
     else:
         priority = 5
         because = ["no condition matched"]

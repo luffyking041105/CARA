@@ -1,10 +1,47 @@
-# CARA backend: digital twins and decision engine
+# CARA backend: API, digital twins and decision engine
 
-`cara_core/` is the framework-independent core of CARA. The FastAPI service (next phase) will wrap it, and it can
-also be called directly from Python. It loads the trained models from `ml/models/` (see `ml/MODEL_REGISTRY.md`).
+- `app/` is the **FastAPI service**: input validation, endpoints and model preloading.
+- `cara_core/` is the framework-independent core (twins and decision engine). It can also be called directly from
+  Python.
+- The trained models are loaded from `ml/models/` (see `ml/MODEL_REGISTRY.md`).
+
+## Start the API
+
+```bash
+pip install -r backend/requirements.txt
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add --reload while developing
+```
+
+- **Interactive docs:** http://127.0.0.1:8000/docs. Every endpoint can be tried in the browser there.
+- **Start-up:** all models load at start-up (about 10 s). Set `CARA_PRELOAD_MODELS=0` to load them on first use.
+- **Browser access:** allowed origins come from `CARA_CORS_ORIGINS`. The default is the Vite dev server,
+  `http://localhost:5173`.
+- **Network:** the server binds to `127.0.0.1`, so it is only reachable from this computer. No secrets are needed yet.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | Status, and which models are loaded or unavailable |
+| GET | `/models` | All 13 models, with data label, inputs and model card path |
+| POST | `/environment/ers` | Environmental Risk Score (weighted score, draft Eq. 2) |
+| POST | `/vehicle/assess` | Component health (models or direct values), VHS, expected error, battery forecast |
+| POST | `/driver/assess?mode=` | Driver condition: reported mood + wellness model (optional stress model) |
+| POST | `/decision` | Table II rules on direct inputs (the same as the frontend sandbox) |
+| POST | `/assess` | Full assessment: three twins → decision engine → snapshot + `explanation_facts` for the LLM |
+| GET | `/demo/options`, `/demo/snapshot` | End-to-end demo on real NASA / VED records and the labelled synthetic wear data |
+
+**Errors:**
+- 422: invalid input, with the reason (unknown fields are rejected too).
+- 503: a model file is missing (run the training pipeline).
+
+**Every response** carries a `disclaimer`. The recommendation always comes from the deterministic decision engine.
+
+**Measured on this machine (CPU):**
+- `/decision`: about 0.02 s.
+- `/demo/snapshot`: about 0.8 s, running all models.
 
 ```
 backend/
+├── app/                     FastAPI service: main.py (endpoints), schemas.py (validation), services.py, settings.py
 ├── cara_core/
 │   ├── config.py            VHS / ERS weights, Table II thresholds, model names (mirrored from the frontend)
 │   ├── model_store.py       loads and caches trained model bundles
@@ -21,6 +58,7 @@ backend/
     ├── test_twins_models.py       twins reproduce each model's saved held-out predictions from raw inputs
     ├── test_telematics.py         live trip statistics identical to preprocessing on 86 real VED trips
     ├── test_forecast_and_demo.py  battery LSTM inputs = training windows; demos; confidence flags; M12 parity
+    ├── test_api.py                every endpoint: valid requests, rejected invalid input, full demo snapshot
     └── js_parity/run_frontend_rules.mjs
 ```
 

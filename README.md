@@ -13,7 +13,8 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | **Synthetic data** (`ml/synthetic/`) | **Done**, used only where no open data exists: brake and tyre wear, and driver-wellness labels. It is built on real driving data and labelled `is_synthetic`. |
 | **Models** (`ml/training/`, `ml/models/`) | **Done.** 13 trained models (M01–M13) with baselines, model cards and held-out results, listed in **`ml/MODEL_REGISTRY.md`**. |
 | **Digital twins + decision engine** (`backend/cara_core/`) | **Done.** The twins rebuild every model input from raw data. Decision rules give identical results to the frontend (1,050 test cases). |
-| FastAPI service, Supabase storage, Llama 3 explanations, frontend integration | **Planned** (next steps) |
+| **FastAPI service** (`backend/app/`) | **Done.** Validated endpoints for each twin, the decision engine, full assessment and a labelled demo. Docs at `/docs`; see `backend/README.md`. |
+| Supabase storage, Llama 3 explanations, frontend integration | **Planned** (next steps) |
 
 ## Honesty rules this project follows
 
@@ -49,6 +50,9 @@ python ml/run_training_pipeline.py              # cleaning -> synthetic data -> 
 python -m unittest discover -s ml/tests -v
 python -m unittest discover -s backend/tests -v # needs Node.js for the frontend-parity test
 cd frontend && npm ci && node tests/run-unit.mjs
+
+# 4. Start the API (interactive docs at http://127.0.0.1:8000/docs)
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
 Trained model files (`*.joblib`, `*.keras`) are not stored in git (some exceed GitHub's 100 MB limit); step 2
@@ -59,7 +63,7 @@ recreates them with fixed random seeds.
 ```
 CARA/
 ├── frontend/          React + Vite + Tailwind cockpit prototype (details below)
-├── backend/           cara_core: vehicle / driver / environment twins, decision engine, telematics, demos, tests
+├── backend/           FastAPI service (app/) over cara_core: twins, decision engine, telematics, demos, tests
 ├── ml/
 │   ├── preprocessing/ cleaning of each raw dataset -> dataset/processed/ (+ quality_report.json)
 │   ├── synthetic/     documented generators for the two synthetic datasets

@@ -7,3 +7,8 @@ scikit-learn==1.7.1
 xgboost==3.4.1
 joblib==1.5.1
 tensorflow==2.21.0     # battery next-check forecast (M03); the rest of the backend works without it
+# API layer (backend/app)
+fastapi==0.116.1
+uvicorn==0.35.0
+pydantic==2.11.7
+httpx==0.28.1          # used by the API tests (FastAPI TestClient)

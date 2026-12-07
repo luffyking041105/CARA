@@ -91,3 +91,39 @@ def vehicle_trip_demo(index: int = 0) -> tuple[pd.DataFrame, dict]:
     veh, trip = keys.loc[index % len(keys)]
     g = t[(t["veh_id"] == veh) & (t["trip"] == trip)]
     return g, {"demo_label": f"REAL recorded trip: VED vehicle {veh}, trip {trip} ({g['vehicle_type'].iloc[0]})"}
+
+
+@lru_cache(maxsize=1)
+def _wear() -> pd.DataFrame:
+    df = pd.read_csv(PROCESSED / "synthetic_vehicle_component_wear" / "component_wear_snapshots.csv")
+    return df.sort_values(["veh_id", "odometer_km"]).reset_index(drop=True)
+
+
+def wear_vehicle_ids() -> list[int]:
+    return sorted(_wear()["veh_id"].unique().tolist())
+
+
+def wear_demo(veh_id: int = 10, snapshot: int = 20):
+    """Brake and tyre model inputs of one vehicle inspection from the SYNTHETIC wear dataset (real VED driving,
+    simulated wear), with the simulator's true health for comparison."""
+    from .vehicle_twin import WINDOW_KEYS, BrakeInput, TyreInput, VehicleProfile
+    veh = _wear()[_wear()["veh_id"] == veh_id].reset_index(drop=True)
+    if veh.empty:
+        raise ValueError(f"unknown vehicle {veh_id}")
+    if not 0 <= snapshot < len(veh):
+        raise ValueError(f"snapshot must be within 0-{len(veh) - 1} for vehicle {veh_id}")
+
+    def since_replacement(life_col):
+        life = (veh[life_col].diff() < 0).cumsum()
+        rows = veh.iloc[: snapshot + 1][life.iloc[: snapshot + 1] == life.iloc[snapshot]]
+        return [{k: float(r[f"{k}_window"]) for k in WINDOW_KEYS} for _, r in rows.iterrows()]
+
+    r = veh.iloc[snapshot]
+    profile = VehicleProfile(r["vehicle_type"], float(r["vehicle_mass_kg"]))
+    brakes = BrakeInput(float(r["km_since_pad_replacement"]), since_replacement("km_since_pad_replacement"))
+    tyres = TyreInput(float(r["km_since_tyre_replacement"]), float(r["tpms_pressure_psi"]),
+                      float(r["days_since_tyre_inflation"]), since_replacement("km_since_tyre_replacement"))
+    return profile, brakes, tyres, {
+        "demo_label": f"SYNTHETIC: simulated wear of VED vehicle {veh_id} ({r['vehicle_type']}) at "
+                      f"{r['odometer_km']:,.0f} km, driven by its real recorded trips",
+        "true_brake_health_pct": float(r["brake_health_pct"]), "true_tyre_health_pct": float(r["tyre_health_pct"])}
