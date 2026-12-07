@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.explainer import Explainer, check_text, template_text, user_prompt  # noqa: E402
+from app.explainer import Explainer, check_text, clean_text, template_text, user_prompt  # noqa: E402
 from app.main import app  # noqa: E402
 
 FACTS = {"recommendation": "Vehicle Service", "priority": 4,
@@ -55,6 +55,23 @@ class TestChecks(unittest.TestCase):
     def test_medical_wording(self):
         r = check_text('CARA recommends "Vehicle Service". You may have anxiety; see a doctor.', FACTS)
         self.assertFalse(r["passed"])
+
+    def test_banned_words_match_word_starts_only(self):
+        ok = 'CARA recommends "Vehicle Service". The Environmental Risk Score (ERS) is 39.0.'
+        self.assertTrue(check_text(ok, FACTS)["passed"])
+        bad = 'CARA recommends "Vehicle Service". Your mental state and emotional distress matter.'
+        self.assertIn("distress", " ".join(check_text(bad, FACTS)["failures"]))
+
+    def test_wrong_term_meaning(self):
+        bad = 'CARA recommends "Vehicle Service". Your Engine Readiness Score (ERS) is 39.0.'
+        self.assertIn("wrong meaning", " ".join(check_text(bad, FACTS)["failures"]))
+        ok = 'CARA recommends "Vehicle Service". Your Vehicle Health Score (VHS) is 54.3, under 60.'
+        self.assertTrue(check_text(ok, FACTS)["passed"])
+
+    def test_preamble_and_quotes_removed(self):
+        raw = 'Here\'s a friendly explanation for the driver:\n\n"CARA recommends Vehicle Service now."'
+        self.assertEqual(clean_text(raw), "CARA recommends Vehicle Service now.")
+        self.assertEqual(clean_text('CARA recommends "Take Rest". Rest.'), 'CARA recommends "Take Rest". Rest.')
 
     def test_template_is_always_valid(self):
         for rec, pr in [("Emergency Alert", 1), ("Take Rest", 2), ("Slow Down", 3), ("Safe Driving", 5)]:

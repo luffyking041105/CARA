@@ -1,0 +1,1261 @@
+{
+ "summary": {
+  "what": "GENUINE run of the CARA explanation layer (Llama 3 via Ollama, LangChain) on simulated what-if inputs; decisions from the deterministic rules",
+  "date_utc": "2026-12-07T09:37:27+00:00",
+  "model": "llama3:8b",
+  "ollama_version": "0.40.21",
+  "machine": "Windows-11-10.0.26300-SP0",
+  "seed": 20261207,
+  "set": "dev",
+  "cases": 30,
+  "passed": 30,
+  "pass_rate": 1.0,
+  "per_recommendation": {
+   "Emergency Alert": {
+    "n": 6,
+    "passed": 6
+   },
+   "Safe Driving": {
+    "n": 6,
+    "passed": 6
+   },
+   "Slow Down": {
+    "n": 6,
+    "passed": 6
+   },
+   "Take Rest": {
+    "n": 6,
+    "passed": 6
+   },
+   "Vehicle Service": {
+    "n": 6,
+    "passed": 6
+   }
+  },
+  "failure_kinds": {},
+  "seconds_median": 1.71,
+  "seconds_max": 3.56,
+  "note": "Passing the automatic checks does not prove the wording is good or fully faithful; the texts are saved for human review."
+ },
+ "rows": [
+  {
+   "case": 1,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.57,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the brake health is critically low at 10, which is less than 30, and the driver reported feeling Tired.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "brake health 10 < 30",
+     "driver Tired"
+    ],
+    "vhs": 52.9,
+    "component_health": {
+     "battery": 67.0,
+     "brakes": 10.0,
+     "engine": 80.5,
+     "tires": 65.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 25.0,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Dry",
+     "traffic_density": 0.23,
+     "visibility_km": 0.4
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 2,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.88,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the engine health is critically low at 8.2, which is below the threshold of 25, and the driver reported feeling Angry.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "engine health 8.2 < 25",
+     "driver Angry"
+    ],
+    "vhs": 53.3,
+    "component_health": {
+     "battery": 64.0,
+     "brakes": 75.3,
+     "engine": 8.2,
+     "tires": 63.1
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Angry",
+    "driver_model_class": null,
+    "ers": 65.0,
+    "environment_inputs": {
+     "weather": "Storm",
+     "road": "Wet",
+     "traffic_density": 0.56,
+     "visibility_km": 3.0
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 3,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.76,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the brake health is below the threshold of 30, indicating a potential safety risk, and the driver reported feeling Tired.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "brake health 15.9 < 30",
+     "driver Tired"
+    ],
+    "vhs": 54.8,
+    "component_health": {
+     "battery": 55.5,
+     "brakes": 15.9,
+     "engine": 65.2,
+     "tires": 99.4
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 48.0,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Wet",
+     "traffic_density": 0.34,
+     "visibility_km": 5.0
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 4,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.83,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the brake health is critically low at 17, which is below the threshold of 30, and the driver reported feeling Stressed.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "brake health 17 < 30",
+     "driver Stressed"
+    ],
+    "vhs": 58.3,
+    "component_health": {
+     "battery": 89.3,
+     "brakes": 17.0,
+     "engine": 83.4,
+     "tires": 50.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Stressed",
+    "driver_model_class": null,
+    "ers": 20.3,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Wet",
+     "traffic_density": 0.29,
+     "visibility_km": 8.5
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 5,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.75,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the brake health is below the threshold of 30, indicating a potential safety risk, and the driver reported feeling Stressed.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "brake health 22.8 < 30",
+     "driver Stressed"
+    ],
+    "vhs": 58.5,
+    "component_health": {
+     "battery": 55.4,
+     "brakes": 22.8,
+     "engine": 91.6,
+     "tires": 74.6
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Stressed",
+    "driver_model_class": null,
+    "ers": 55.5,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.87,
+     "visibility_km": 4.9
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 6,
+   "recommendation": "Emergency Alert",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.51,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Emergency Alert\" because the brake health is below 30, indicating a critical issue, and the driver reported feeling Angry.",
+   "facts": {
+    "recommendation": "Emergency Alert",
+    "priority": 1,
+    "because": [
+     "brake health 23.4 < 30",
+     "driver Angry"
+    ],
+    "vhs": 53.0,
+    "component_health": {
+     "battery": 93.8,
+     "brakes": 23.4,
+     "engine": 38.9,
+     "tires": 64.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Angry",
+    "driver_model_class": null,
+    "ers": 69.5,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Icy",
+     "traffic_density": 0.7,
+     "visibility_km": 2.0
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 7,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.42,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no condition matched, indicating that the driving environment and vehicle health are suitable for safe driving.",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 93.3,
+    "component_health": {
+     "battery": 98.9,
+     "brakes": 99.5,
+     "engine": 79.2,
+     "tires": 94.4
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 38.5,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Icy",
+     "traffic_density": 0.2,
+     "visibility_km": 4.5
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 8,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.35,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no condition matched, indicating that the vehicle and environment are in a safe state, with a high Vehicle Health Score (82.7) and a relatively low Environmental Risk Score (15.6).",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 82.7,
+    "component_health": {
+     "battery": 59.2,
+     "brakes": 90.8,
+     "engine": 97.8,
+     "tires": 80.8
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 15.6,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Dry",
+     "traffic_density": 0.36,
+     "visibility_km": 6.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 9,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.6,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no condition matched, indicating that there are no specific safety concerns or risks that would warrant a more urgent recommendation.",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 81.2,
+    "component_health": {
+     "battery": 78.0,
+     "brakes": 84.9,
+     "engine": 77.4,
+     "tires": 84.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 34.5,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Wet",
+     "traffic_density": 0.49,
+     "visibility_km": 3.9
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 10,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.59,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no condition matched, indicating that there are no specific safety concerns or risks that would warrant a more urgent recommendation.",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 72.5,
+    "component_health": {
+     "battery": 86.1,
+     "brakes": 69.0,
+     "engine": 71.2,
+     "tires": 62.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 43.7,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Dry",
+     "traffic_density": 0.44,
+     "visibility_km": 3.4
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 11,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.1,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no specific condition matched to trigger a more urgent recommendation, and the overall Vehicle Health Score (VHS) is 70.2, indicating a relatively healthy vehicle.",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 70.2,
+    "component_health": {
+     "battery": 76.5,
+     "brakes": 72.7,
+     "engine": 56.7,
+     "tires": 75.4
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 44.7,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Icy",
+     "traffic_density": 0.2,
+     "visibility_km": 1.4
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 12,
+   "recommendation": "Safe Driving",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.58,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Safe Driving\" because no condition matched, indicating that there are no specific safety concerns or risks that would warrant a more urgent recommendation.",
+   "facts": {
+    "recommendation": "Safe Driving",
+    "priority": 5,
+    "because": [
+     "no condition matched"
+    ],
+    "vhs": 73.1,
+    "component_health": {
+     "battery": 59.2,
+     "brakes": 93.0,
+     "engine": 69.8,
+     "tires": 64.9
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 31.1,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.07,
+     "visibility_km": 7.1
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 13,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.15,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the driver reported feeling Angry, which is a priority recommendation.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "driver Angry"
+    ],
+    "vhs": 87.8,
+    "component_health": {
+     "battery": 94.0,
+     "brakes": 72.0,
+     "engine": 93.0,
+     "tires": 97.4
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Angry",
+    "driver_model_class": null,
+    "ers": 24.1,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Dry",
+     "traffic_density": 0.86,
+     "visibility_km": 8.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 14,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.19,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the driver reported feeling Stressed, which is a priority recommendation.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "driver Stressed"
+    ],
+    "vhs": 72.1,
+    "component_health": {
+     "battery": 61.7,
+     "brakes": 96.7,
+     "engine": 57.6,
+     "tires": 66.5
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Stressed",
+    "driver_model_class": null,
+    "ers": 58.0,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Icy",
+     "traffic_density": 0.63,
+     "visibility_km": 6.9
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 15,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.66,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the Environmental Risk Score (ERS) is 73.8, which is greater than or equal to 60.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "ERS 73.8 \u2265 60"
+    ],
+    "vhs": 79.3,
+    "component_health": {
+     "battery": 89.8,
+     "brakes": 62.0,
+     "engine": 97.8,
+     "tires": 69.0
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 73.8,
+    "environment_inputs": {
+     "weather": "Storm",
+     "road": "Wet",
+     "traffic_density": 0.79,
+     "visibility_km": 1.5
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 16,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.2,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the driver reported feeling Stressed, which is a priority recommendation.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "driver Stressed"
+    ],
+    "vhs": 68.4,
+    "component_health": {
+     "battery": 87.1,
+     "brakes": 37.7,
+     "engine": 97.2,
+     "tires": 55.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Stressed",
+    "driver_model_class": null,
+    "ers": 40.2,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Dry",
+     "traffic_density": 0.62,
+     "visibility_km": 7.4
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 17,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.98,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the Environmental Risk Score (ERS) is 64.4, which is greater than or equal to 60, and the driver reported feeling Angry.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "ERS 64.4 \u2265 60",
+     "driver Angry"
+    ],
+    "vhs": 73.3,
+    "component_health": {
+     "battery": 78.6,
+     "brakes": 66.6,
+     "engine": 73.0,
+     "tires": 77.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Angry",
+    "driver_model_class": null,
+    "ers": 64.4,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Icy",
+     "traffic_density": 0.39,
+     "visibility_km": 0.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 18,
+   "recommendation": "Slow Down",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.65,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Slow Down\" because the Environmental Risk Score (ERS) is 71.3, which is greater than or equal to 60.",
+   "facts": {
+    "recommendation": "Slow Down",
+    "priority": 3,
+    "because": [
+     "ERS 71.3 \u2265 60"
+    ],
+    "vhs": 68.5,
+    "component_health": {
+     "battery": 55.9,
+     "brakes": 58.8,
+     "engine": 82.3,
+     "tires": 81.5
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 71.3,
+    "environment_inputs": {
+     "weather": "Storm",
+     "road": "Icy",
+     "traffic_density": 0.36,
+     "visibility_km": 3.6
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 19,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.34,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is the primary reason for this recommendation.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 83.9,
+    "component_health": {
+     "battery": 90.5,
+     "brakes": 96.9,
+     "engine": 61.5,
+     "tires": 84.1
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 27.6,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Dry",
+     "traffic_density": 0.02,
+     "visibility_km": 6.2
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 20,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.75,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is a clear indication that the driver needs to take a break to rest and recharge.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 71.5,
+    "component_health": {
+     "battery": 52.5,
+     "brakes": 91.1,
+     "engine": 76.9,
+     "tires": 59.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 66.9,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Icy",
+     "traffic_density": 0.25,
+     "visibility_km": 0.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 21,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.31,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is the primary reason for this recommendation.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 65.4,
+    "component_health": {
+     "battery": 60.5,
+     "brakes": 56.9,
+     "engine": 82.4,
+     "tires": 62.8
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 43.6,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Icy",
+     "traffic_density": 0.03,
+     "visibility_km": 6.6
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 22,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.75,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is a clear indication that the driver needs to take a break to rest and recharge.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 78.8,
+    "component_health": {
+     "battery": 59.3,
+     "brakes": 96.1,
+     "engine": 94.8,
+     "tires": 57.0
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 43.5,
+    "environment_inputs": {
+     "weather": "Fog",
+     "road": "Wet",
+     "traffic_density": 0.32,
+     "visibility_km": 7.0
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 23,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.64,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is a clear indication that the driver needs to take a break to recharge.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 77.5,
+    "component_health": {
+     "battery": 37.7,
+     "brakes": 91.9,
+     "engine": 84.2,
+     "tires": 97.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 55.6,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.7,
+     "visibility_km": 2.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 24,
+   "recommendation": "Take Rest",
+   "source": "llm",
+   "passed": true,
+   "seconds": 1.31,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Take Rest\" because the driver reported feeling Tired, which is the primary reason for this recommendation.",
+   "facts": {
+    "recommendation": "Take Rest",
+    "priority": 2,
+    "because": [
+     "driver state is Tired"
+    ],
+    "vhs": 84.7,
+    "component_health": {
+     "battery": 90.9,
+     "brakes": 95.5,
+     "engine": 63.5,
+     "tires": 87.3
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Tired",
+    "driver_model_class": null,
+    "ers": 36.1,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Dry",
+     "traffic_density": 0.15,
+     "visibility_km": 0.6
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 25,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.66,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 52.8, which is below the recommended threshold of 60, and the brakes health is 26.3, which is also below the recommended threshold of 40.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 52.8 < 60",
+     "brakes health 26.3 < 40"
+    ],
+    "vhs": 52.8,
+    "component_health": {
+     "battery": 45.2,
+     "brakes": 26.3,
+     "engine": 57.5,
+     "tires": 96.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 31.7,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Icy",
+     "traffic_density": 0.12,
+     "visibility_km": 6.9
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 26,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 3.44,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 25.5, which is below the threshold of 60, indicating that the vehicle is not in a healthy state. Additionally, the health of the brakes, engine, and tires are all below 40, suggesting that these components are in need of attention.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 25.5 < 60",
+     "brakes health 27.6 < 40",
+     "engine / powertrain health 7.2 < 40",
+     "tires & chassis health 10.4 < 40"
+    ],
+    "vhs": 25.5,
+    "component_health": {
+     "battery": 53.3,
+     "brakes": 27.6,
+     "engine": 7.2,
+     "tires": 10.4
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 23.3,
+    "environment_inputs": {
+     "weather": "Clear",
+     "road": "Dry",
+     "traffic_density": 0.65,
+     "visibility_km": 6.5
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 27,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 3.56,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 30.9, which is below the threshold of 60, indicating that the vehicle's overall health is not satisfactory. Specifically, the health of the battery, brakes, engine, and tires are all below 40, suggesting that these components are not functioning optimally.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 30.9 < 60",
+     "battery health 24.7 < 40",
+     "brakes health 35 < 40",
+     "engine / powertrain health 35.1 < 40",
+     "tires & chassis health 27.2 < 40"
+    ],
+    "vhs": 30.9,
+    "component_health": {
+     "battery": 24.7,
+     "brakes": 35.0,
+     "engine": 35.1,
+     "tires": 27.2
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 59.8,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.9,
+     "visibility_km": 3.1
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 28,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.61,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 51.1, which is below the recommended threshold of 60, and the brakes health is 12.4, which is below the recommended threshold of 40.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 51.1 < 60",
+     "brakes health 12.4 < 40"
+    ],
+    "vhs": 51.1,
+    "component_health": {
+     "battery": 76.3,
+     "brakes": 12.4,
+     "engine": 41.2,
+     "tires": 90.0
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Normal",
+    "driver_model_class": null,
+    "ers": 41.9,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.31,
+     "visibility_km": 4.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 29,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.83,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 37.8, which is below the threshold of 60, and the health of the brakes and engine/powertrain are both below 40, indicating potential issues that need to be addressed.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 37.8 < 60",
+     "brakes health 5.9 < 40",
+     "engine / powertrain health 15.5 < 40"
+    ],
+    "vhs": 37.8,
+    "component_health": {
+     "battery": 61.6,
+     "brakes": 5.9,
+     "engine": 15.5,
+     "tires": 83.9
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 36.6,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Wet",
+     "traffic_density": 0.22,
+     "visibility_km": 6.2
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  },
+  {
+   "case": 30,
+   "recommendation": "Vehicle Service",
+   "source": "llm",
+   "passed": true,
+   "seconds": 2.53,
+   "failures": [],
+   "fallback_reason": null,
+   "text": "CARA recommends \"Vehicle Service\" because the Vehicle Health Score (VHS) is 47.6, which is below the threshold of 60, and the engine/powertrain health is 14, which is below the threshold of 40.",
+   "facts": {
+    "recommendation": "Vehicle Service",
+    "priority": 4,
+    "because": [
+     "VHS 47.6 < 60",
+     "engine / powertrain health 14 < 40"
+    ],
+    "vhs": 47.6,
+    "component_health": {
+     "battery": 40.9,
+     "brakes": 57.8,
+     "engine": 14.0,
+     "tires": 82.8
+    },
+    "component_sources": {
+     "battery": "simulated (evaluation)",
+     "brakes": "simulated (evaluation)",
+     "engine": "simulated (evaluation)",
+     "tires": "simulated (evaluation)"
+    },
+    "driver_reported_mood": "Happy",
+    "driver_model_class": null,
+    "ers": 57.9,
+    "environment_inputs": {
+     "weather": "Rain",
+     "road": "Icy",
+     "traffic_density": 0.61,
+     "visibility_km": 6.7
+    },
+    "instructions_for_llm": "Explain this recommendation in plain language. Do not change it, do not add new safety conditions and do not give medical advice. CARA is advisory only."
+   }
+  }
+ ]
+}

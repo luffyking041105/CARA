@@ -32,7 +32,11 @@ log = logging.getLogger("cara.explainer")
 
 RECOMMENDATIONS = ("Emergency Alert", "Take Rest", "Slow Down", "Vehicle Service", "Safe Driving")
 BANNED = ("diagnos", "disorder", "depress", "anxiety", "medication", "medicine", "doctor", "therapy", "therapist",
-          "clinical", "prescri", "mental illness", "symptom", "facial", "camera", "your face")
+          "clinical", "prescri", "mental", "symptom", "facial", "camera", "your face",
+          # interpreting a self-reported mood psychologically (found in evaluation run 2)
+          "distress", "reckless", "emotional state", "psycholog",
+          # found by reading the held-out run ("Angry, which may impair their judgment")
+          "impair", "judgment", "judgement", "reaction time")
 MAX_CHARS = 900
 NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")
 
@@ -41,8 +45,21 @@ Rules you must follow:
 - The recommendation is already decided. Repeat it exactly as given, in quotes, and do not change or soften it.
 - Do not suggest any other recommendation and do not add new safety conditions.
 - Use only the facts provided. Do not invent numbers; if you mention a number, copy it exactly from the facts.
-- Do not give medical or psychological advice or any diagnosis. Driver mood is self-reported by the driver.
-- Write 2 to 4 short, friendly sentences in plain English for the driver. No lists, no headings."""
+- Do not give medical or psychological advice or any diagnosis. Driver mood is self-reported by the driver:
+  say only "the driver reported feeling <mood>". Do not interpret the mood or say what it indicates, and do not
+  claim risks or consequences that are not in the facts.
+- Write 2 to 4 short, friendly sentences in plain English for the driver. No lists, no headings, no preamble.
+Meaning of the terms in the facts (use these meanings only):
+- VHS = Vehicle Health Score, 0-100, higher is healthier (weighted from battery, brakes, engine and tires).
+- ERS = Environmental Risk Score, 0-100, higher means riskier weather, road, traffic and visibility.
+- component_health = health of each part, 0-100, higher is healthier.
+- driver_reported_mood = how the driver said they feel; driver_model_class = output of a wellness model.
+- because = the rule conditions that produced the recommendation.
+- priority = 1 (most urgent) to 5 (least urgent)."""
+
+TERMS = {"vhs": "vehicle health score", "ers": "environmental risk score"}
+EXPANSION = re.compile(r"([A-Za-z][A-Za-z \-]{2,40}?)\s*\((VHS|ERS)\)")
+PREAMBLE = re.compile(r"^\s*(here(?:'|’)?s|here is|sure|okay|ok)\b[^\n]*:\s*\n+", re.IGNORECASE)
 
 Generate = Callable[[str, str], str]          # (system_prompt, user_prompt) -> text
 
@@ -53,7 +70,16 @@ def facts_for_prompt(facts: dict) -> dict:
 
 def user_prompt(facts: dict) -> str:
     return ("Decision facts (JSON):\n" + json.dumps(facts_for_prompt(facts), indent=1)
-            + f'\n\nExplain why CARA recommends "{facts["recommendation"]}".')
+            + f'\n\nExplain why CARA recommends "{facts["recommendation"]}". '
+            f'Begin your answer exactly with: CARA recommends "{facts["recommendation"]}"')
+
+
+def clean_text(text: str) -> str:
+    """Remove a chatty preamble line ("Here's a friendly explanation:") and wrapping quotes; nothing else."""
+    text = PREAMBLE.sub("", text.strip(), count=1).strip()
+    if len(text) > 1 and text[0] == text[-1] == '"' and text.count('"') == 2:
+        text = text[1:-1].strip()
+    return text
 
 
 def _numbers_in(obj) -> list[float]:
@@ -92,7 +118,11 @@ def check_text(text: str, facts: dict) -> dict:
     invented = [n for n in NUMBER.findall(text) if not _number_supported(float(n), allowed)]
     if invented:
         failures.append(f"numbers not in the facts: {', '.join(invented[:5])}")
-    banned = [b for b in BANNED if b in low]
+    wrong = [f"{m.group(1).strip()} ({m.group(2)})" for m in EXPANSION.finditer(text)
+             if not m.group(1).strip().lower().endswith(TERMS[m.group(2).lower()])]
+    if wrong:
+        failures.append(f"wrong meaning of a term: {', '.join(wrong)}")
+    banned = [b for b in BANNED if re.search(r"\b" + re.escape(b), low)]     # word start: not "environ-mental"
     if banned:
         failures.append(f"forbidden wording: {', '.join(banned)}")
     if not text.strip():
@@ -156,9 +186,9 @@ class Explainer:
         if self._generate is None:
             return {**fallback, "fallback_reason": "LLM disabled or not installed"}
         try:
-            text = self._generate(SYSTEM_PROMPT, user_prompt(facts))
+            text = clean_text(self._generate(SYSTEM_PROMPT, user_prompt(facts)))
         except Exception as e:                       # Ollama not running, model not pulled, timeout ...
-            log.warning("LLM unavailable: %s", type(e).__name__)
+            log.warning("LLM unavailable: %s: %s", type(e).__name__, str(e)[:200])
             return {**fallback, "fallback_reason": f"LLM unavailable ({type(e).__name__})"}
         checks = check_text(text, facts)
         if not checks["passed"]:

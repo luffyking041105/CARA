@@ -61,7 +61,12 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
   `/health` shows `llm.reachable` and `llm.model_pulled`.
 - **Settings:** `CARA_LLM_MODEL` (default `llama3:8b`), `CARA_OLLAMA_URL` (default `http://127.0.0.1:11434`),
   `CARA_LLM_TIMEOUT` (default 120 s) and `CARA_LLM_ENABLED=0` (always use the template).
-- **Speed:** generation on a CPU can take tens of seconds, so explanations are only made when asked for.
+- **Speed:** about 1.8 s median on an RTX 3050 laptop GPU. The first call loads the model (about 50 s). On a CPU
+  only, expect tens of seconds, so explanations are only made when asked for.
+- **Evaluation (genuine runs):** `python backend/evaluation/llm_explanation_eval.py <seed> <name>`.
+  - Results, history and limitations: `evaluation/reports/llm_explanations_review.md`.
+  - On a fresh set of 30 cases, 28 LLM texts passed and 2 were blocked.
+  - The checks are word lists and number matching, so they are a safety net, not proof.
 
 ## Supabase storage
 
