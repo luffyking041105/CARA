@@ -1,0 +1,97 @@
+{
+  "model_id": "M06",
+  "model_name": "cara_veh_engine_rul_lstm_v1",
+  "data": "NASA C-MAPSS FD001-FD004 (PROXY)",
+  "target": "rul_capped (cycles, cap 125)",
+  "test": {
+    "overall": {
+      "mae": 11.433057,
+      "rmse": 14.786243,
+      "r2": 0.876566,
+      "n": 707,
+      "phm08_score": 2013.945144
+    },
+    "per_subset": {
+      "FD001": {
+        "mae": 10.631387,
+        "rmse": 14.463363,
+        "r2": 0.869735,
+        "n": 100,
+        "phm08_score": 283.899044
+      },
+      "FD002": {
+        "mae": 11.913499,
+        "rmse": 15.229881,
+        "r2": 0.874199,
+        "n": 259,
+        "phm08_score": 732.902271
+      },
+      "FD003": {
+        "mae": 10.035277,
+        "rmse": 12.894105,
+        "r2": 0.891617,
+        "n": 100,
+        "phm08_score": 211.939839
+      },
+      "FD004": {
+        "mae": 11.818181,
+        "rmse": 15.154311,
+        "r2": 0.875687,
+        "n": 248,
+        "phm08_score": 785.20399
+      }
+    }
+  },
+  "epochs_trained": 15,
+  "best_val_rmse_cycles": 17.501275,
+  "configurations": {
+    "A_stacked_64_32": {
+      "units": [
+        64,
+        32
+      ],
+      "dropout": 0.2,
+      "l2": 0.0,
+      "noise": 0.0,
+      "lr": 0.001
+    },
+    "B_regularised_32_16": {
+      "units": [
+        32,
+        16
+      ],
+      "dropout": 0.3,
+      "l2": 0.0001,
+      "noise": 0.05,
+      "lr": 0.0005
+    }
+  },
+  "validation_rmse_by_config": {
+    "A_stacked_64_32": 17.501275,
+    "B_regularised_32_16": 20.4739
+  },
+  "selected_config": "A_stacked_64_32",
+  "comparison_same_test_set": {
+    "LSTM (this model)": {
+      "mae": 11.433057,
+      "rmse": 14.786243,
+      "r2": 0.876566,
+      "n": 707,
+      "phm08_score": 2013.945144
+    },
+    "cara_veh_engine_rul_rf_v1": {
+      "mae": 9.487596,
+      "rmse": 13.118149,
+      "r2": 0.902845,
+      "n": 707,
+      "phm08_score": 2104.236412
+    },
+    "cara_veh_engine_rul_xgb_v1": {
+      "mae": 8.945377,
+      "rmse": 12.571694,
+      "r2": 0.910771,
+      "n": 707,
+      "phm08_score": 1996.706044
+    }
+  }
+}

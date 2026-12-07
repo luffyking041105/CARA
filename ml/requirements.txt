@@ -1,0 +1,10 @@
+# CARA ML dependencies (Python 3.12). Versions are those the pipeline was developed and tested with.
+numpy>=2.1
+pandas>=2.3
+scipy>=1.16          # NASA .mat battery files
+openpyxl>=3.1        # VED .xlsx vehicle tables
+scikit-learn>=1.7    # Random Forest, baselines, metrics, CV
+xgboost>=3.0         # XGBoost models (tested 3.4.1)
+tensorflow>=2.21     # LSTM models (Keras 3)
+matplotlib>=3.10     # evaluation figures
+joblib>=1.5          # model serialisation

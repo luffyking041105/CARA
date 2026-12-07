@@ -1,0 +1,254 @@
+{
+  "weather": [
+    {
+      "condition": "Clear",
+      "draft_score": 0.0,
+      "collisions": 161630,
+      "ksi_adjusted_pct": 26.08937973148549,
+      "ci95": "25.9-26.3",
+      "ratio_vs_baseline": 1.0
+    },
+    {
+      "condition": "Fog",
+      "draft_score": 65.0,
+      "collisions": 807,
+      "ksi_adjusted_pct": 28.715434944237924,
+      "ci95": "25.7-31.9",
+      "ratio_vs_baseline": 1.1006560999065542
+    },
+    {
+      "condition": "Other",
+      "draft_score": NaN,
+      "collisions": 6133,
+      "ksi_adjusted_pct": 21.74581053318115,
+      "ci95": "20.7-22.8",
+      "ratio_vs_baseline": 0.8335119790884724
+    },
+    {
+      "condition": "Rain",
+      "draft_score": 45.0,
+      "collisions": 25168,
+      "ksi_adjusted_pct": 25.468954267323586,
+      "ci95": "24.9-26.0",
+      "ratio_vs_baseline": 0.976219232862284
+    },
+    {
+      "condition": "Snow",
+      "draft_score": NaN,
+      "collisions": 705,
+      "ksi_adjusted_pct": 25.24791914893617,
+      "ci95": "22.2-28.6",
+      "ratio_vs_baseline": 0.9677470069733464
+    },
+    {
+      "condition": "Storm",
+      "draft_score": 90.0,
+      "collisions": 2350,
+      "ksi_adjusted_pct": 28.89491191489362,
+      "ci95": "27.1-30.8",
+      "ratio_vs_baseline": 1.1075354114311244
+    },
+    {
+      "condition": "Windy",
+      "draft_score": NaN,
+      "collisions": 1912,
+      "ksi_adjusted_pct": 31.159755230125523,
+      "ci95": "29.1-33.3",
+      "ratio_vs_baseline": 1.194346341339842
+    }
+  ],
+  "road": [
+    {
+      "condition": "Dry",
+      "draft_score": 0,
+      "collisions": 144584,
+      "ksi_adjusted_pct": 25.732963184031437,
+      "ci95": "25.5-26.0",
+      "ratio_vs_baseline": 1.0
+    },
+    {
+      "condition": "Icy",
+      "draft_score": 90,
+      "collisions": 2876,
+      "ksi_adjusted_pct": 25.425895340751044,
+      "ci95": "23.9-27.0",
+      "ratio_vs_baseline": 0.988067140146886
+    },
+    {
+      "condition": "Wet",
+      "draft_score": 40,
+      "collisions": 52670,
+      "ksi_adjusted_pct": 26.673607062844123,
+      "ci95": "26.3-27.1",
+      "ratio_vs_baseline": 1.036554044401556
+    }
+  ],
+  "light": [
+    {
+      "condition": "Dark_lit",
+      "draft_score": null,
+      "collisions": 43244,
+      "ksi_adjusted_pct": 26.31206814818241,
+      "ci95": "25.9-26.7",
+      "ratio_vs_baseline": 1.075151100491511
+    },
+    {
+      "condition": "Dark_unlit",
+      "draft_score": null,
+      "collisions": 12830,
+      "ksi_adjusted_pct": 35.85706991426344,
+      "ci95": "35.0-36.7",
+      "ratio_vs_baseline": 1.4651743816414704
+    },
+    {
+      "condition": "Daylight",
+      "draft_score": null,
+      "collisions": 145791,
+      "ksi_adjusted_pct": 24.47290258657942,
+      "ci95": "24.3-24.7",
+      "ratio_vs_baseline": 1.0
+    }
+  ],
+  "traffic_density": {
+    "count": 40575.0,
+    "mean": 0.4899748448835125,
+    "std": 0.29527529320671353,
+    "min": 0.0,
+    "10%": 0.0645017130939967,
+    "50%": 0.5105020110233874,
+    "90%": 0.8692089974676002,
+    "max": 1.0
+  },
+  "traffic_category_share_pct": {
+    "Heavy": 36.3,
+    "Low": 33.0,
+    "Moderate": 30.6
+  },
+  "density_by_weather": [
+    {
+      "weather": "Clear",
+      "hours": 28487,
+      "mean_density": 0.4992943878043874
+    },
+    {
+      "weather": "Fog",
+      "hours": 6362,
+      "mean_density": 0.44933615178345765
+    },
+    {
+      "weather": "Rain",
+      "hours": 3367,
+      "mean_density": 0.5058167682925615
+    },
+    {
+      "weather": "Snow",
+      "hours": 1348,
+      "mean_density": 0.47682560212458136
+    },
+    {
+      "weather": "Storm",
+      "hours": 1011,
+      "mean_density": 0.4478808482824783
+    }
+  ],
+  "grid_share_ers_ge_60_pct": 25.82972582972583,
+  "grid_share_ers_ge_85_pct": 1.046176046176046,
+  "reachability": [
+    {
+      "weather": "Clear",
+      "road": "Dry",
+      "min": 0.0,
+      "max": 45.0,
+      "can_reach_60": "no",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Clear",
+      "road": "Icy",
+      "min": 22.5,
+      "max": 67.5,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Clear",
+      "road": "Wet",
+      "min": 10.0,
+      "max": 55.0,
+      "can_reach_60": "no",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Fog",
+      "road": "Dry",
+      "min": 19.5,
+      "max": 64.5,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Fog",
+      "road": "Icy",
+      "min": 42.0,
+      "max": 87.0,
+      "can_reach_60": "yes",
+      "can_reach_85": "yes"
+    },
+    {
+      "weather": "Fog",
+      "road": "Wet",
+      "min": 29.5,
+      "max": 74.5,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Rain",
+      "road": "Dry",
+      "min": 13.5,
+      "max": 58.5,
+      "can_reach_60": "no",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Rain",
+      "road": "Icy",
+      "min": 36.0,
+      "max": 81.0,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Rain",
+      "road": "Wet",
+      "min": 23.5,
+      "max": 68.5,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Storm",
+      "road": "Dry",
+      "min": 27.0,
+      "max": 72.0,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    },
+    {
+      "weather": "Storm",
+      "road": "Icy",
+      "min": 49.5,
+      "max": 94.5,
+      "can_reach_60": "yes",
+      "can_reach_85": "yes"
+    },
+    {
+      "weather": "Storm",
+      "road": "Wet",
+      "min": 37.0,
+      "max": 82.0,
+      "can_reach_60": "yes",
+      "can_reach_85": "no"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "model_id": "M03",
+  "model_name": "cara_veh_battery_soh_lstm_v1",
+  "task": "next-check battery SOH forecast (%)",
+  "window_checks": 4,
+  "ensemble_seeds": 5,
+  "validation": "leave-one-cell-out",
+  "one_step_ahead": {
+    "lstm": {
+      "mae": 0.997509,
+      "rmse": 1.656137,
+      "r2": 0.975857,
+      "n": 130
+    },
+    "persistence": {
+      "mae": 1.56104,
+      "rmse": 2.222056,
+      "r2": 0.956538,
+      "n": 130
+    },
+    "linear_trend": {
+      "mae": 1.169062,
+      "rmse": 2.151926,
+      "r2": 0.959238,
+      "n": 130
+    }
+  },
+  "full_trajectory_rollout": {
+    "lstm_rollout": {
+      "mae": 3.654585,
+      "rmse": 4.641056,
+      "r2": 0.810402,
+      "n": 130
+    },
+    "global_linear_fade": {
+      "mae": 2.60439,
+      "rmse": 3.31639,
+      "r2": 0.903187,
+      "n": 130
+    }
+  },
+  "per_cell": {
+    "RW3": {
+      "one_step_lstm": {
+        "mae": 0.808295,
+        "rmse": 1.265501,
+        "r2": 0.987327,
+        "n": 40
+      },
+      "rollout_lstm": {
+        "mae": 4.297105,
+        "rmse": 5.015824,
+        "r2": 0.800918,
+        "n": 40
+      }
+    },
+    "RW4": {
+      "one_step_lstm": {
+        "mae": 1.251276,
+        "rmse": 2.415414,
+        "r2": 0.942075,
+        "n": 34
+      },
+      "rollout_lstm": {
+        "mae": 1.853497,
+        "rmse": 2.443002,
+        "r2": 0.940744,
+        "n": 34
+      }
+    },
+    "RW5": {
+      "one_step_lstm": {
+        "mae": 0.918724,
+        "rmse": 1.21664,
+        "r2": 0.986764,
+        "n": 38
+      },
+      "rollout_lstm": {
+        "mae": 5.161725,
+        "rmse": 5.968878,
+        "r2": 0.681414,
+        "n": 38
+      }
+    },
+    "RW6": {
+      "one_step_lstm": {
+        "mae": 1.104972,
+        "rmse": 1.450883,
+        "r2": 0.966392,
+        "n": 18
+      },
+      "rollout_lstm": {
+        "mae": 2.447078,
+        "rmse": 3.628718,
+        "r2": 0.789775,
+        "n": 18
+      }
+    }
+  }
+}

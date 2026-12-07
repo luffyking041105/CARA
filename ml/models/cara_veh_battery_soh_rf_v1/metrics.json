@@ -1,0 +1,346 @@
+{
+  "model_id": "M01",
+  "model_name": "cara_veh_battery_soh_rf_v1",
+  "task": "battery SOH regression (%)",
+  "validation": "leave-one-cell-out, nested hyperparameter selection",
+  "primary_feature_set": "operation",
+  "this_model_loco": {
+    "overall": {
+      "mae": 1.296861,
+      "rmse": 1.796906,
+      "r2": 0.975168,
+      "n": 138
+    },
+    "per_cell": {
+      "RW3": {
+        "mae": 1.107188,
+        "rmse": 1.572162,
+        "r2": 0.982896,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.177632,
+        "rmse": 1.901962,
+        "r2": 0.96902,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 1.140838,
+        "rmse": 1.341514,
+        "r2": 0.985841,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.221828,
+        "rmse": 2.641574,
+        "r2": 0.906685,
+        "n": 20
+      }
+    }
+  },
+  "ablation_and_baselines": {
+    "mean|usage": {
+      "mae": 9.811157,
+      "rmse": 11.570192,
+      "r2": -0.029524,
+      "n": 138
+    },
+    "linear|usage": {
+      "mae": 1.414843,
+      "rmse": 1.969085,
+      "r2": 0.970182,
+      "n": 138
+    },
+    "rf|usage": {
+      "mae": 1.238361,
+      "rmse": 1.78848,
+      "r2": 0.975401,
+      "n": 138
+    },
+    "xgb|usage": {
+      "mae": 1.318111,
+      "rmse": 1.887354,
+      "r2": 0.972606,
+      "n": 138
+    },
+    "mean|operation": {
+      "mae": 9.811157,
+      "rmse": 11.570192,
+      "r2": -0.029524,
+      "n": 138
+    },
+    "linear|operation": {
+      "mae": 2.167333,
+      "rmse": 4.282936,
+      "r2": 0.858929,
+      "n": 138
+    },
+    "rf|operation": {
+      "mae": 1.296861,
+      "rmse": 1.796906,
+      "r2": 0.975168,
+      "n": 138
+    },
+    "xgb|operation": {
+      "mae": 1.402739,
+      "rmse": 1.988899,
+      "r2": 0.969578,
+      "n": 138
+    }
+  },
+  "per_cell_all_models": {
+    "mean|usage": {
+      "RW3": {
+        "mae": 10.238743,
+        "rmse": 12.334485,
+        "r2": -0.052797,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 9.380629,
+        "rmse": 10.853589,
+        "r2": -0.008845,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 9.675444,
+        "rmse": 11.311949,
+        "r2": -0.00676,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 9.959608,
+        "rmse": 11.672376,
+        "r2": -0.821982,
+        "n": 20
+      }
+    },
+    "linear|usage": {
+      "RW3": {
+        "mae": 1.279194,
+        "rmse": 1.540861,
+        "r2": 0.98357,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.425771,
+        "rmse": 2.032835,
+        "r2": 0.96461,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 1.089703,
+        "rmse": 1.355778,
+        "r2": 0.985538,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.330319,
+        "rmse": 3.263862,
+        "r2": 0.857541,
+        "n": 20
+      }
+    },
+    "rf|usage": {
+      "RW3": {
+        "mae": 1.0428,
+        "rmse": 1.495505,
+        "r2": 0.984523,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.300485,
+        "rmse": 1.944017,
+        "r2": 0.967635,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 0.799551,
+        "rmse": 0.962091,
+        "r2": 0.992717,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.414835,
+        "rmse": 2.953006,
+        "r2": 0.883385,
+        "n": 20
+      }
+    },
+    "xgb|usage": {
+      "RW3": {
+        "mae": 1.406803,
+        "rmse": 1.93228,
+        "r2": 0.974163,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.690888,
+        "rmse": 2.173468,
+        "r2": 0.959544,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 0.529029,
+        "rmse": 0.611558,
+        "r2": 0.997057,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.039024,
+        "rmse": 2.736166,
+        "r2": 0.899882,
+        "n": 20
+      }
+    },
+    "mean|operation": {
+      "RW3": {
+        "mae": 10.238743,
+        "rmse": 12.334485,
+        "r2": -0.052797,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 9.380629,
+        "rmse": 10.853589,
+        "r2": -0.008845,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 9.675444,
+        "rmse": 11.311949,
+        "r2": -0.00676,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 9.959608,
+        "rmse": 11.672376,
+        "r2": -0.821982,
+        "n": 20
+      }
+    },
+    "linear|operation": {
+      "RW3": {
+        "mae": 1.524827,
+        "rmse": 1.878811,
+        "r2": 0.975573,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.794088,
+        "rmse": 2.319646,
+        "r2": 0.953919,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 2.903071,
+        "rmse": 7.038529,
+        "r2": 0.610224,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.716961,
+        "rmse": 3.223419,
+        "r2": 0.86105,
+        "n": 20
+      }
+    },
+    "rf|operation": {
+      "RW3": {
+        "mae": 1.107188,
+        "rmse": 1.572162,
+        "r2": 0.982896,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.177632,
+        "rmse": 1.901962,
+        "r2": 0.96902,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 1.140838,
+        "rmse": 1.341514,
+        "r2": 0.985841,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.221828,
+        "rmse": 2.641574,
+        "r2": 0.906685,
+        "n": 20
+      }
+    },
+    "xgb|operation": {
+      "RW3": {
+        "mae": 1.326608,
+        "rmse": 1.709369,
+        "r2": 0.97978,
+        "n": 42
+      },
+      "RW4": {
+        "mae": 1.496081,
+        "rmse": 2.157126,
+        "r2": 0.96015,
+        "n": 36
+      },
+      "RW5": {
+        "mae": 0.797462,
+        "rmse": 0.905395,
+        "r2": 0.99355,
+        "n": 40
+      },
+      "RW6": {
+        "mae": 2.605153,
+        "rmse": 3.338136,
+        "r2": 0.850984,
+        "n": 20
+      }
+    }
+  },
+  "hyperparameters_selected_per_fold": [
+    {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 1.0
+    },
+    {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 1.0
+    }
+  ],
+  "final_hyperparameters": {
+    "max_depth": null,
+    "max_features": 0.5,
+    "min_samples_leaf": 1,
+    "n_estimators": 300
+  },
+  "final_training_rows": 138,
+  "feature_importance": {
+    "cumulative_ah_discharged": 0.074378,
+    "rw_cycles_completed": 0.171703,
+    "elapsed_days": 0.425799,
+    "rw_temp_mean_c": 0.00132,
+    "rw_charge_ah_mean": 0.204907,
+    "rw_charge_duration_mean_min": 0.001708,
+    "rw_discharge_ah_per_cycle": 0.113633,
+    "rw_discharge_voltage_mean_v": 0.003989,
+    "rw_discharge_current_mean_a": 0.001658,
+    "rw_temp_max_c": 0.000904
+  }
+}

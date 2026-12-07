@@ -1,0 +1,48 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+
+# Environment files: never commit secrets. The example file is allowed.
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and temporary files
+*.tmp
+*.temp
+*.swp
+*~
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Downloaded datasets (about 3.6 GB). Re-download them using the sources listed in dataset/README.md; only the
+# catalogue itself is versioned.
+/dataset/**
+!/dataset/
+!/dataset/README.md
+
+# Original Google Stitch export: preserved locally as a design reference, intentionally NOT published
+# (it contains personal sample data and links to third-party images and scripts).
+/design/
+
+# Trained model binaries (up to ~190 MB each; GitHub rejects files over 100 MB). Rebuild them with
+# `python ml/run_training_pipeline.py`. Model cards, metrics, predictions and figures ARE versioned.
+/ml/models/**/*.joblib
+/ml/models/**/*.keras

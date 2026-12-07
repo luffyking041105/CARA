@@ -1,0 +1,132 @@
+{
+  "model_id": "M09",
+  "model_name": "cara_veh_tire_health_rf_v1",
+  "data": "SYNTHETIC cara_synth_vehicle_component_wear_v1",
+  "target": "tyre_health_pct",
+  "test": {
+    "mae": 6.037959,
+    "rmse": 8.533027,
+    "r2": 0.909872,
+    "n": 4800
+  },
+  "test_per_vehicle_type": {
+    "ICE": {
+      "mae": 6.287727,
+      "rmse": 8.814812,
+      "r2": 0.904288,
+      "n": 3150
+    },
+    "HEV": {
+      "mae": 5.363595,
+      "rmse": 7.63635,
+      "r2": 0.927629,
+      "n": 1350
+    },
+    "PHEV": {
+      "mae": 2.960377,
+      "rmse": 3.3804,
+      "r2": 0.984819,
+      "n": 150
+    },
+    "EV": {
+      "mae": 9.939709,
+      "rmse": 12.729134,
+      "r2": 0.795248,
+      "n": 150
+    }
+  },
+  "comparison_same_test_set": {
+    "Training-mean baseline": {
+      "mae": 24.533632,
+      "rmse": 28.423221,
+      "r2": -0.0,
+      "n": 4800
+    },
+    "Mileage-only linear baseline (service interval)": {
+      "mae": 7.687033,
+      "rmse": 10.880726,
+      "r2": 0.853456,
+      "n": 4800
+    },
+    "Random Forest (cara_veh_tire_health_rf_v1)": {
+      "mae": 6.037959,
+      "rmse": 8.533027,
+      "r2": 0.909872,
+      "n": 4800
+    },
+    "XGBoost (cara_veh_tire_health_xgb_v1)": {
+      "mae": 6.980769,
+      "rmse": 9.516769,
+      "r2": 0.887893,
+      "n": 4800
+    }
+  },
+  "tuning": {
+    "cv": "5-fold GroupKFold by vehicle",
+    "grid": [
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": null,
+          "min_samples_leaf": 2,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.396314
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": null,
+          "min_samples_leaf": 8,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.29664
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 16,
+          "min_samples_leaf": 2,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.360415
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 16,
+          "min_samples_leaf": 8,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.283278
+      }
+    ],
+    "selected": {
+      "n_estimators": 300,
+      "max_depth": 16,
+      "min_samples_leaf": 8,
+      "max_features": 0.5
+    }
+  },
+  "feature_importance": {
+    "vehicle_mass_kg": 0.006571,
+    "regen_braking": 0.000331,
+    "type_ICE": 0.00034,
+    "type_HEV": 0.000491,
+    "type_PHEV": 0.000285,
+    "type_EV": 0.0,
+    "km_since_tyre_replacement": 0.942271,
+    "tpms_pressure_psi": 0.001154,
+    "days_since_tyre_inflation": 0.001365,
+    "mean_pressure_deviation_pct_window": 0.003336,
+    "harsh_brakes_per_100km_window": 0.003735,
+    "harsh_accels_per_100km_window": 0.003997,
+    "highway_share_window": 0.002795,
+    "mean_ambient_temp_c_window": 0.00322,
+    "tyre_avg_mean_pressure_deviation_pct": 0.006731,
+    "tyre_avg_harsh_accels_per_100km": 0.006178,
+    "tyre_avg_harsh_brakes_per_100km": 0.006647,
+    "tyre_avg_highway_share": 0.004827,
+    "tyre_avg_mean_ambient_temp_c": 0.005726
+  }
+}

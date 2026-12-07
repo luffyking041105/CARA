@@ -1,0 +1,7 @@
+# CARA core (digital twins, ERS, decision engine). Same versions as ml/requirements.txt; TensorFlow is NOT needed
+# here because the deployed models are Random Forest / XGBoost.
+numpy>=2.1
+pandas>=2.3
+scikit-learn>=1.7    # must match the version the models were trained with (1.7.x) to load them safely
+xgboost>=3.0
+joblib>=1.5

@@ -1,0 +1,252 @@
+{
+  "model_id": "M12",
+  "model_name": "cara_drv_stress_rf_v1",
+  "data": "REAL PhysioNet drivedb (9 drives, protocol labels)",
+  "classes": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "examples": 458,
+  "class_counts": {
+    "high": 248,
+    "low": 106,
+    "medium": 104
+  },
+  "validation": "leave-one-record-out, nested hyperparameter selection",
+  "test": {
+    "accuracy": 0.633188,
+    "macro_f1": 0.56608,
+    "per_class": {
+      "low": {
+        "precision": 0.586207,
+        "recall": 0.641509,
+        "f1-score": 0.612613,
+        "support": 106.0
+      },
+      "medium": {
+        "precision": 0.382716,
+        "recall": 0.298077,
+        "f1-score": 0.335135,
+        "support": 104.0
+      },
+      "high": {
+        "precision": 0.731801,
+        "recall": 0.770161,
+        "f1-score": 0.750491,
+        "support": 248.0
+      }
+    }
+  },
+  "comparison_same_folds": {
+    "Majority class": {
+      "accuracy": 0.541485,
+      "macro_f1": 0.234183,
+      "per_class": {
+        "low": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 106.0
+        },
+        "medium": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 104.0
+        },
+        "high": {
+          "precision": 0.541485,
+          "recall": 1.0,
+          "f1-score": 0.70255,
+          "support": 248.0
+        }
+      }
+    },
+    "Heart rate only (logistic)": {
+      "accuracy": 0.539301,
+      "macro_f1": 0.511201,
+      "per_class": {
+        "low": {
+          "precision": 0.520833,
+          "recall": 0.707547,
+          "f1-score": 0.6,
+          "support": 106.0
+        },
+        "medium": {
+          "precision": 0.267176,
+          "recall": 0.336538,
+          "f1-score": 0.297872,
+          "support": 104.0
+        },
+        "high": {
+          "precision": 0.748634,
+          "recall": 0.552419,
+          "f1-score": 0.635731,
+          "support": 248.0
+        }
+      }
+    },
+    "Logistic regression (all features)": {
+      "accuracy": 0.615721,
+      "macro_f1": 0.575587,
+      "per_class": {
+        "low": {
+          "precision": 0.561404,
+          "recall": 0.603774,
+          "f1-score": 0.581818,
+          "support": 106.0
+        },
+        "medium": {
+          "precision": 0.398305,
+          "recall": 0.451923,
+          "f1-score": 0.423423,
+          "support": 104.0
+        },
+        "high": {
+          "precision": 0.756637,
+          "recall": 0.689516,
+          "f1-score": 0.721519,
+          "support": 248.0
+        }
+      }
+    },
+    "Random Forest (cara_drv_stress_rf_v1)": {
+      "accuracy": 0.633188,
+      "macro_f1": 0.56608,
+      "per_class": {
+        "low": {
+          "precision": 0.586207,
+          "recall": 0.641509,
+          "f1-score": 0.612613,
+          "support": 106.0
+        },
+        "medium": {
+          "precision": 0.382716,
+          "recall": 0.298077,
+          "f1-score": 0.335135,
+          "support": 104.0
+        },
+        "high": {
+          "precision": 0.731801,
+          "recall": 0.770161,
+          "f1-score": 0.750491,
+          "support": 248.0
+        }
+      }
+    }
+  },
+  "per_drive_macro_f1": {
+    "drive06": 0.563796,
+    "drive07": 0.393916,
+    "drive08": 0.627976,
+    "drive09": 0.360417,
+    "drive10": 0.320776,
+    "drive11": 0.68418,
+    "drive12": 0.351984,
+    "drive13": 0.633196,
+    "drive15": 0.541667
+  },
+  "confusion_matrix": {
+    "labels": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "matrix": [
+      [
+        68,
+        15,
+        23
+      ],
+      [
+        26,
+        31,
+        47
+      ],
+      [
+        22,
+        35,
+        191
+      ]
+    ]
+  },
+  "params_per_fold": {
+    "drive06": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 5,
+      "max_features": 0.5
+    },
+    "drive07": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt"
+    },
+    "drive08": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    "drive09": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 5,
+      "max_features": "sqrt"
+    },
+    "drive10": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    "drive11": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    "drive12": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 5,
+      "max_features": "sqrt"
+    },
+    "drive13": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    },
+    "drive15": {
+      "n_estimators": 300,
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "max_features": 0.5
+    }
+  },
+  "final_params": {
+    "n_estimators": 300,
+    "max_depth": 6,
+    "min_samples_leaf": 1,
+    "max_features": 0.5
+  },
+  "feature_importance": {
+    "hr_bpm_mean_delta": 0.125592,
+    "hr_bpm_std_delta": 0.069808,
+    "hr_bpm_slope_per_min_delta": 0.02759,
+    "foot_gsr_mean_delta": 0.101015,
+    "foot_gsr_std_delta": 0.046898,
+    "foot_gsr_slope_per_min_delta": 0.027726,
+    "resp_mean_delta": 0.043107,
+    "resp_std_delta": 0.140636,
+    "resp_slope_per_min_delta": 0.035608,
+    "emg_rms_mean_delta": 0.044769,
+    "emg_rms_std_delta": 0.12878,
+    "emg_rms_slope_per_min_delta": 0.030057,
+    "hr_bpm_mean_ratio": 0.118634,
+    "foot_gsr_mean_ratio": 0.05978
+  }
+}

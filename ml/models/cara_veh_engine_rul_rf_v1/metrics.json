@@ -1,0 +1,143 @@
+{
+  "model_id": "M04",
+  "model_name": "cara_veh_engine_rul_rf_v1",
+  "data": "NASA C-MAPSS FD001-FD004 (PROXY)",
+  "target": "rul_capped (cycles, cap 125)",
+  "test": {
+    "overall": {
+      "mae": 9.487596,
+      "rmse": 13.118149,
+      "r2": 0.902845,
+      "n": 707,
+      "phm08_score": 2104.236412
+    },
+    "per_subset": {
+      "FD001": {
+        "mae": 9.268932,
+        "rmse": 12.80463,
+        "r2": 0.8979,
+        "n": 100,
+        "phm08_score": 247.625487
+      },
+      "FD002": {
+        "mae": 9.479275,
+        "rmse": 12.95122,
+        "r2": 0.909027,
+        "n": 259,
+        "phm08_score": 765.466427
+      },
+      "FD003": {
+        "mae": 9.233734,
+        "rmse": 12.513506,
+        "r2": 0.897921,
+        "n": 100,
+        "phm08_score": 265.025653
+      },
+      "FD004": {
+        "mae": 9.686822,
+        "rmse": 13.643933,
+        "r2": 0.899232,
+        "n": 248,
+        "phm08_score": 826.118845
+      }
+    }
+  },
+  "tuning": {
+    "cv": "3-fold GroupKFold by engine",
+    "grid_results": [
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 12,
+          "min_samples_leaf": 5,
+          "max_features": 0.33,
+          "max_samples": 0.3
+        },
+        "cv_rmse": 12.902988
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 12,
+          "min_samples_leaf": 20,
+          "max_features": 0.33,
+          "max_samples": 0.3
+        },
+        "cv_rmse": 13.019646
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 20,
+          "min_samples_leaf": 5,
+          "max_features": 0.33,
+          "max_samples": 0.3
+        },
+        "cv_rmse": 12.708736
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 20,
+          "min_samples_leaf": 20,
+          "max_features": 0.33,
+          "max_samples": 0.3
+        },
+        "cv_rmse": 12.924975
+      }
+    ],
+    "selected": {
+      "n_estimators": 300,
+      "max_depth": 20,
+      "min_samples_leaf": 5,
+      "max_features": 0.33,
+      "max_samples": 0.3
+    }
+  },
+  "feature_importance": {
+    "cycle": 0.092329,
+    "fault_modes": 0.000305,
+    "sensor_2_last": 0.00102,
+    "sensor_2_mean30": 0.01996,
+    "sensor_2_slope30": 0.004783,
+    "sensor_3_last": 0.001041,
+    "sensor_3_mean30": 0.153982,
+    "sensor_3_slope30": 0.003546,
+    "sensor_4_last": 0.024574,
+    "sensor_4_mean30": 0.044205,
+    "sensor_4_slope30": 0.019054,
+    "sensor_7_last": 0.001394,
+    "sensor_7_mean30": 0.002408,
+    "sensor_7_slope30": 0.00664,
+    "sensor_8_last": 0.00182,
+    "sensor_8_mean30": 0.002809,
+    "sensor_8_slope30": 0.004312,
+    "sensor_9_last": 0.028466,
+    "sensor_9_mean30": 0.013111,
+    "sensor_9_slope30": 0.020032,
+    "sensor_11_last": 0.06555,
+    "sensor_11_mean30": 0.107162,
+    "sensor_11_slope30": 0.054717,
+    "sensor_12_last": 0.001472,
+    "sensor_12_mean30": 0.002445,
+    "sensor_12_slope30": 0.010296,
+    "sensor_13_last": 0.003651,
+    "sensor_13_mean30": 0.002066,
+    "sensor_13_slope30": 0.004691,
+    "sensor_14_last": 0.023156,
+    "sensor_14_mean30": 0.00589,
+    "sensor_14_slope30": 0.023577,
+    "sensor_15_last": 0.001908,
+    "sensor_15_mean30": 0.01466,
+    "sensor_15_slope30": 0.011395,
+    "sensor_17_last": 0.006034,
+    "sensor_17_mean30": 0.195679,
+    "sensor_17_slope30": 0.004876,
+    "sensor_20_last": 0.000883,
+    "sensor_20_mean30": 0.00444,
+    "sensor_20_slope30": 0.002162,
+    "sensor_21_last": 0.000937,
+    "sensor_21_mean30": 0.004483,
+    "sensor_21_slope30": 0.002081
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "model_id": "M07",
+  "model_name": "cara_veh_brake_health_rf_v1",
+  "data": "SYNTHETIC cara_synth_vehicle_component_wear_v1",
+  "target": "brake_health_pct",
+  "test": {
+    "mae": 6.161954,
+    "rmse": 8.920106,
+    "r2": 0.903624,
+    "n": 4800
+  },
+  "test_per_vehicle_type": {
+    "ICE": {
+      "mae": 5.913694,
+      "rmse": 8.723288,
+      "r2": 0.906887,
+      "n": 3150
+    },
+    "HEV": {
+      "mae": 6.389942,
+      "rmse": 8.988245,
+      "r2": 0.90256,
+      "n": 1350
+    },
+    "PHEV": {
+      "mae": 4.317137,
+      "rmse": 5.988491,
+      "r2": 0.960215,
+      "n": 150
+    },
+    "EV": {
+      "mae": 11.168348,
+      "rmse": 13.609397,
+      "r2": 0.776955,
+      "n": 150
+    }
+  },
+  "comparison_same_test_set": {
+    "Training-mean baseline": {
+      "mae": 24.859473,
+      "rmse": 28.734399,
+      "r2": -7.7e-05,
+      "n": 4800
+    },
+    "Mileage-only linear baseline (service interval)": {
+      "mae": 12.163332,
+      "rmse": 15.147181,
+      "r2": 0.722097,
+      "n": 4800
+    },
+    "Random Forest (cara_veh_brake_health_rf_v1)": {
+      "mae": 6.161954,
+      "rmse": 8.920106,
+      "r2": 0.903624,
+      "n": 4800
+    },
+    "XGBoost (cara_veh_brake_health_xgb_v1)": {
+      "mae": 7.065374,
+      "rmse": 10.113352,
+      "r2": 0.876115,
+      "n": 4800
+    }
+  },
+  "tuning": {
+    "cv": "5-fold GroupKFold by vehicle",
+    "grid": [
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": null,
+          "min_samples_leaf": 2,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.441075
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": null,
+          "min_samples_leaf": 8,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.329198
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 16,
+          "min_samples_leaf": 2,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.410436
+      },
+      {
+        "params": {
+          "n_estimators": 300,
+          "max_depth": 16,
+          "min_samples_leaf": 8,
+          "max_features": 0.5
+        },
+        "cv_rmse": 8.312426
+      }
+    ],
+    "selected": {
+      "n_estimators": 300,
+      "max_depth": 16,
+      "min_samples_leaf": 8,
+      "max_features": 0.5
+    }
+  },
+  "feature_importance": {
+    "vehicle_mass_kg": 0.005365,
+    "regen_braking": 0.020548,
+    "type_ICE": 0.015493,
+    "type_HEV": 0.005208,
+    "type_PHEV": 0.002207,
+    "type_EV": 0.0,
+    "km_since_pad_replacement": 0.855002,
+    "braking_energy_mj_per_100km_window": 0.018,
+    "harsh_brakes_per_100km_window": 0.003849,
+    "stops_per_km_window": 0.004425,
+    "highway_share_window": 0.004298,
+    "pad_avg_braking_energy_mj_per_100km": 0.038297,
+    "pad_avg_harsh_brakes_per_100km": 0.008521,
+    "pad_avg_stops_per_km": 0.010176,
+    "pad_avg_highway_share": 0.00861
+  }
+}

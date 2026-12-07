@@ -1,0 +1,193 @@
+{
+  "model_id": "M13",
+  "model_name": "cara_veh_machine_failure_clf_rf_v1",
+  "data": "AI4I 2020 (PROXY; synthetic milling machine)",
+  "target": "machine_failure",
+  "positive_rate": 0.0339,
+  "test": {
+    "average_precision": 0.862055,
+    "roc_auc": 0.966337,
+    "threshold": 0.43,
+    "precision": 0.945455,
+    "recall": 0.764706,
+    "f1": 0.845528
+  },
+  "comparison_same_test_set": {
+    "Always 'no failure'": {
+      "average_precision": 0.034,
+      "roc_auc": 0.5,
+      "threshold": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "Logistic regression": {
+      "average_precision": 0.466036,
+      "roc_auc": 0.93393,
+      "threshold": 0.9,
+      "precision": 0.533333,
+      "recall": 0.470588,
+      "f1": 0.5
+    },
+    "Random Forest (cara_veh_machine_failure_clf_rf_v1)": {
+      "average_precision": 0.862055,
+      "roc_auc": 0.966337,
+      "threshold": 0.43,
+      "precision": 0.945455,
+      "recall": 0.764706,
+      "f1": 0.845528
+    }
+  },
+  "tuning": {
+    "cv": "5-fold stratified, average precision",
+    "grid": [
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": null,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "cv_average_precision": 0.871363
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": null,
+          "min_samples_leaf": 1,
+          "max_features": 0.5
+        },
+        "cv_average_precision": 0.876514
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": null,
+          "min_samples_leaf": 3,
+          "max_features": "sqrt"
+        },
+        "cv_average_precision": 0.865709
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": null,
+          "min_samples_leaf": 3,
+          "max_features": 0.5
+        },
+        "cv_average_precision": 0.874415
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 12,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "cv_average_precision": 0.870025
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 12,
+          "min_samples_leaf": 1,
+          "max_features": 0.5
+        },
+        "cv_average_precision": 0.872985
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 12,
+          "min_samples_leaf": 3,
+          "max_features": "sqrt"
+        },
+        "cv_average_precision": 0.862022
+      },
+      {
+        "algo": "rf",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 12,
+          "min_samples_leaf": 3,
+          "max_features": 0.5
+        },
+        "cv_average_precision": 0.87279
+      },
+      {
+        "algo": "xgb",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 3,
+          "learning_rate": 0.05,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8
+        },
+        "cv_average_precision": 0.817154
+      },
+      {
+        "algo": "xgb",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8
+        },
+        "cv_average_precision": 0.818533
+      },
+      {
+        "algo": "xgb",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 5,
+          "learning_rate": 0.05,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8
+        },
+        "cv_average_precision": 0.837578
+      },
+      {
+        "algo": "xgb",
+        "params": {
+          "n_estimators": 400,
+          "max_depth": 5,
+          "learning_rate": 0.1,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8
+        },
+        "cv_average_precision": 0.832937
+      }
+    ],
+    "selected": {
+      "algo": "rf",
+      "params": {
+        "n_estimators": 400,
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": 0.5
+      },
+      "cv_average_precision": 0.876514
+    }
+  },
+  "threshold_selection": "max F1 on out-of-fold training predictions",
+  "feature_importance": {
+    "quality_L": 0.00602,
+    "quality_M": 0.00411,
+    "quality_H": 0.001976,
+    "air_temperature_k": 0.036631,
+    "process_temperature_k": 0.024166,
+    "rotational_speed_rpm": 0.228511,
+    "torque_nm": 0.201484,
+    "tool_wear_min": 0.226278,
+    "power_w": 0.190149,
+    "temperature_difference_k": 0.080674
+  }
+}
