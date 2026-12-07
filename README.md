@@ -1,22 +1,90 @@
-# CARA v4.2: Digital Twin Cockpit (frontend prototype)
+# CARA: human-centred digital-twin driving companion
 
-A React + Vite + Tailwind CSS implementation of the CARA v4.2 "Digital Twin Cockpit" interface, converted from a
-Google Stitch design export.
+CARA (university final-year research project, **software only**) combines three digital twins (Vehicle, Driver,
+Environment) with a deterministic decision engine that gives **advisory** recommendations: Emergency Alert, Take Rest,
+Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 
-## Status: what this is and is not
+## Status
 
-This repository currently contains **only a frontend prototype**. Use these four terms when describing it:
+| Part | Status |
+|---|---|
+| **Frontend** (`frontend/`) | React + Tailwind cockpit prototype. It still shows **simulated / illustrative** values; it is not yet connected to the backend. |
+| **Data** (`dataset/`, `ml/preprocessing/`) | **Done.** 7 free, openly licensed public datasets downloaded and cleaned, with a quality report for each. The data itself is not in git; see `dataset/README.md`. |
+| **Synthetic data** (`ml/synthetic/`) | **Done**, used only where no open data exists: brake and tyre wear, and driver-wellness labels. It is built on real driving data and labelled `is_synthetic`. |
+| **Models** (`ml/training/`, `ml/models/`) | **Done.** 13 trained models (M01–M13) with baselines, model cards and held-out results, listed in **`ml/MODEL_REGISTRY.md`**. |
+| **Digital twins + decision engine** (`backend/cara_core/`) | **Done.** The twins rebuild every model input from raw data. Decision rules give identical results to the frontend (1,050 test cases). |
+| FastAPI service, Supabase storage, Llama 3 explanations, frontend integration | **Planned** (next steps) |
+
+## Honesty rules this project follows
+
+- **Results are labelled by data type:** REAL, PROXY (a related but different domain, e.g. NASA aircraft engines
+  for engine health) or SYNTHETIC. Every number in `ml/MODEL_REGISTRY.md` comes from the code in this repository.
+- **The safety recommendation is deterministic.** It always comes from the Table II rules of the research draft,
+  never from an ML model or the LLM. The LLM may only explain it.
+- **Driver mood is self-reported.** There is no facial emotion recognition, and wellness / stress outputs are not a
+  medical or psychological diagnosis.
+- **The ERS is a weighted scoring system, not a trained model.** Its design choices are compared with real collision
+  and traffic data in `ml/analysis/reports/ers_evidence.md`.
+
+## Main results (details and limitations: `ml/MODEL_REGISTRY.md`)
+
+| Component | Deployed model | Data | Held-out result |
+|---|---|---|---|
+| Battery health | M01 Random Forest (+ M03 LSTM next-check forecast) | REAL (NASA cells) | RMSE 1.80 SOH points (unseen cells) |
+| Engine health | M05 XGBoost | PROXY (NASA C-MAPSS) | RMSE 12.57 cycles on 707 official test engines |
+| Brake / tyre health | M07 / M09 Random Forest | SYNTHETIC wear, real driving | RMSE 8.92 / 8.53 health points |
+| Driver wellness | M11 Random Forest + high-risk threshold | SYNTHETIC labels, real driving | Macro-F1 0.699; high-risk recall 0.79 with threshold |
+| Driver stress (optional) | M12 Random Forest | REAL (PhysioNet, 9 drives) | Macro-F1 0.57 (informational only) |
+
+## Quick start
+
+```bash
+# 1. Python 3.12, exact library versions (needed to load the saved models)
+pip install -r ml/requirements.txt
+
+# 2. Download the datasets into dataset/ (sources and licences in dataset/README.md), then rebuild everything:
+python ml/run_training_pipeline.py              # cleaning -> synthetic data -> 13 models -> reports (~35 min, CPU)
+
+# 3. Tests
+python -m unittest discover -s ml/tests -v
+python -m unittest discover -s backend/tests -v # needs Node.js for the frontend-parity test
+cd frontend && npm ci && node tests/run-unit.mjs
+```
+
+Trained model files (`*.joblib`, `*.keras`) are not stored in git (some exceed GitHub's 100 MB limit); step 2
+recreates them with fixed random seeds.
+
+## Repository layout
+
+```
+CARA/
+├── frontend/          React + Vite + Tailwind cockpit prototype (details below)
+├── backend/           cara_core: vehicle / driver / environment twins, decision engine, telematics, demos, tests
+├── ml/
+│   ├── preprocessing/ cleaning of each raw dataset -> dataset/processed/ (+ quality_report.json)
+│   ├── synthetic/     documented generators for the two synthetic datasets
+│   ├── training/      one script per model family; run_training_pipeline.py runs everything in order
+│   ├── models/        per model: model card, metrics.json, predictions, figures (binaries rebuilt locally)
+│   ├── analysis/      ERS evidence report (real UK collision and I-94 traffic data)
+│   ├── MODEL_REGISTRY.md
+│   └── requirements.txt
+├── dataset/README.md  dataset catalogue: sources, licences, gaps (the data itself is not versioned)
+├── LICENSE            MIT licence for the original CARA source code
+└── README.md
+```
+
+## Frontend: what the prototype screens show
+
+The frontend is still the standalone prototype. Use these terms when describing it:
 
 | Term | Meaning here |
 |---|---|
 | **Simulated** | Behaviour generated by frontend logic in the browser, without a connected real-world system. Example: the Decision Engine screen applies the documented decision rules to what-if inputs. |
-| **Illustrative** | Sample values or visuals that are not experimental results. Example: component health values, driver metrics, and every chart. |
-| **Planned** | Functionality intended for future implementation: a FastAPI backend, XGBoost vehicle-health estimation, a Random Forest driver-state model, a conversational layer, explainability, and cockpit interventions. |
-| **Not implemented** | Functionality that does not currently exist, including the Recommendations, Journey Insights, Conversation Assistant and Settings screens (placeholders). |
+| **Illustrative** | Sample values or visuals that are not experimental results. Example: component health values, driver metrics, and every chart on screen. |
+| **Not implemented** | Recommendations, Journey Insights, Conversation Assistant and Settings screens (placeholders). |
 
-Nothing in this prototype is a trained model prediction, real-time inference, live telemetry, a validated result or an
-experimental finding. There is no backend, no ML model and no network data source; all data is hardcoded in
-`frontend/src/data/`. The app shows a short prototype notice at the end of every page.
+Until it is connected to the backend, nothing the frontend displays is a model prediction or live data: its values
+are hardcoded in `frontend/src/data/`, and every page shows a prototype notice.
 
 ### What the simulation is based on
 
@@ -50,34 +118,9 @@ version), not an implementation of a validated system:
 Driver state and the environment scenario are shared across the top bar, Overview and their own screens. The Decision
 Engine sandbox deliberately keeps its own independent what-if inputs.
 
-## Repository layout
+## Frontend: running
 
-```
-CARA/
-├── frontend/                 Vite + React application (all application source lives here)
-│   ├── public/               static files served as-is (placeholder favicon, font licences)
-│   ├── src/
-│   │   ├── components/       layout, common, dashboard, overview, vehicle, digital-twin, decision-engine, environment
-│   │   ├── context/          shared driver-state and environment-scenario state
-│   │   ├── data/             hardcoded sample data and the documented VHS / ERS formulas
-│   │   ├── hooks/            small React hooks
-│   │   ├── pages/            route screens
-│   │   ├── utils/            frontend simulation of the documented decision rules
-│   │   └── assets/           placeholder logo, original illustrations, self-hosted fonts
-│   ├── index.html
-│   ├── package.json / package-lock.json
-│   └── vite.config.js, tailwind.config.js, postcss.config.js
-├── LICENSE                   MIT licence for the original CARA source code (see "Licence")
-├── .gitignore
-└── README.md
-
-(A `design/` folder holding the original Stitch export exists only on the author's machine; it is not part of this
-repository. See "Design reference".)
-```
-
-## Running the frontend
-
-Requires Node.js 18, 20 or 22+ (the range supported by the current Vite 5). Developed and tested with Node 26.
+Requires Node.js 18, 20 or 22+ (the range supported by the current Vite 5). Tested with Node 24 and 26.
 
 ```bash
 cd frontend
@@ -91,7 +134,7 @@ node tests/run-unit.mjs   # unit tests: Table II rules, VHS / ERS formulas, boun
 The Tailwind and PostCSS configuration is anchored to the files in `frontend/`, so builds also work when started from
 another directory, for example `npm --prefix frontend run build` from the repository root.
 
-## Screens
+## Frontend: screens
 
 Overview, Vehicle Twin, Driver Twin, Environment Twin and Decision Engine are implemented from the Google Stitch design export (which is not included in this repository).
 Recommendations, Journey Insights, Conversation Assistant and Settings are placeholders marked "Not implemented": no
@@ -119,8 +162,10 @@ provider-specific configuration is included. What any host must provide:
   page but the HTTP status is 200 (a "soft 404").
 - **Site root.** The app assumes it is served from `/` (Vite `base: '/'`, no router `basename`). Serving it from a sub-path
   requires setting Vite's `base` and the router's `basename`.
-- **No environment variables or secrets.** The build needs none, the source contains no API keys, backend URLs or
-  `localhost` references, and the app makes no network calls of its own.
+- **No environment variables or secrets (current frontend).** The build needs none, the source contains no API keys,
+  backend URLs or `localhost` references, and the app makes no network calls of its own yet. Connecting it to the
+  FastAPI backend is a planned step; secrets (for example the Supabase service-role key) will stay server-side in
+  environment variables and never in frontend code.
 - **External resources: none.** Fonts (Geist, Space Grotesk, Material Symbols) and every illustration are served from the
   application itself, so the page makes no request to Google or any other third party. A strict Content-Security-Policy
   can use `default-src 'self'`, plus `img-src 'self' data:` (the small avatar SVG is inlined by the build) and
@@ -175,6 +220,10 @@ The **original CARA source code** in this repository is released under the **MIT
 2026 Pranav Raj).
 
 The MIT licence does **not** extend to anything else, and **third-party assets retain their respective licences**:
+
+- **Datasets** (not stored in this repository): each keeps its publisher's licence (US Government Works, Apache-2.0,
+  CC BY 4.0, ODC-By 1.0, Open Government Licence v3.0). Sources, licences and required attributions are listed in
+  `dataset/README.md`.
 
 - **Illustrations** (`frontend/src/assets/illustrations/`): generated for this prototype. Their ownership and licensing
   have not been separately verified, so no licence is claimed for them here. Do not assume the MIT licence covers them.

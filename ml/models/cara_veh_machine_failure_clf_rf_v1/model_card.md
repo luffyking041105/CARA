@@ -2,7 +2,7 @@
 
 **Rare-failure classifier (AI4I 2020, proxy)**
 
-Generated 2026-12-07 06:33 UTC by the CARA training pipeline. All numbers
+Generated 2026-12-07 07:20 UTC by the CARA training pipeline. All numbers
 below are genuine held-out results produced by the training script; nothing is hand-entered.
 
 ## Purpose

@@ -1,10 +1,13 @@
-# CARA ML dependencies (Python 3.12). Versions are those the pipeline was developed and tested with.
-numpy>=2.1
-pandas>=2.3
-scipy>=1.16          # NASA .mat battery files
-openpyxl>=3.1        # VED .xlsx vehicle tables
-scikit-learn>=1.7    # Random Forest, baselines, metrics, CV
-xgboost>=3.0         # XGBoost models (tested 3.4.1)
-tensorflow>=2.21     # LSTM models (Keras 3)
-matplotlib>=3.10     # evaluation figures
-joblib>=1.5          # model serialisation
+# CARA ML dependencies, pinned to the exact versions every model in ml/models/ was trained and tested with
+# (Python 3.12.8, Windows, CPU). Saved models (joblib / pickle, Keras) are only guaranteed to load and to reproduce
+# the reported results with these versions: change a pin only together with a full retrain
+# (python ml/run_training_pipeline.py) and an updated ml/MODEL_REGISTRY.md.
+numpy==2.1.3
+pandas==2.3.1
+scipy==1.16.0          # NASA .mat battery files
+openpyxl==3.1.5        # VED .xlsx vehicle tables
+scikit-learn==1.7.1    # Random Forest, baselines, metrics, CV
+xgboost==3.4.1         # XGBoost models
+tensorflow==2.21.0     # LSTM models (Keras 3)
+matplotlib==3.10.3     # evaluation figures
+joblib==1.5.1          # model serialisation

@@ -27,7 +27,7 @@ backend/
 ## Run
 
 ```bash
-pip install -r backend/requirements.txt              # add `tensorflow` for the battery forecast (M03)
+pip install -r backend/requirements.txt              # exact versions the models were saved with
 python -m unittest discover -s backend/tests -v      # Node.js needed for the frontend parity test
 ```
 
