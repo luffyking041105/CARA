@@ -44,8 +44,9 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 ## Supabase storage
 
 1. Create a free Supabase project (account: the project owner's own).
-2. Run `supabase/migrations/20261207120000_create_assessments.sql` in the project's SQL editor (or
-   `supabase db push`). It creates `public.assessments` with **row-level security on**: anonymous clients can do
+2. Apply `supabase/migrations/20261207120000_create_assessments.sql`, either in the project's SQL editor or with the
+   CLI from the repository root: `npx supabase@latest login`, `npx supabase@latest link --project-ref <ref>`,
+   `npx supabase@latest db push --remote` (without `--remote` the CLI targets a local Docker stack). It creates `public.assessments` with **row-level security on**: anonymous clients can do
    nothing, signed-in users may only read their own rows, and no client may insert, update or delete.
 3. Copy `backend/.env.example` to `backend/.env` (git ignores it) and fill in `SUPABASE_URL` and
    `SUPABASE_SECRET_KEY` (Project Settings → API keys → secret key, `sb_secret_...`).
