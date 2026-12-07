@@ -16,7 +16,9 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 - **Start-up:** all models load at start-up (about 10 s). Set `CARA_PRELOAD_MODELS=0` to load them on first use.
 - **Browser access:** allowed origins come from `CARA_CORS_ORIGINS`. The default is the Vite dev server,
   `http://localhost:5173`.
-- **Network:** the server binds to `127.0.0.1`, so it is only reachable from this computer. No secrets are needed yet.
+- **Network:** the server binds to `127.0.0.1`, so it is only reachable from this computer.
+- **Storage (optional):** Supabase. Without it everything still works and responses say `"stored": false`
+  (see "Supabase storage" below).
 
 | Method | Path | What it does |
 |---|---|---|
@@ -28,10 +30,30 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/decision` | Table II rules on direct inputs (the same as the frontend sandbox) |
 | POST | `/assess` | Full assessment: three twins → decision engine → snapshot + `explanation_facts` for the LLM |
 | GET | `/demo/options`, `/demo/snapshot` | End-to-end demo on real NASA / VED records and the labelled synthetic wear data |
+| GET | `/assessments?limit=` | Most recent stored assessments (summary columns) |
+| GET | `/assessments/{id}` | One stored assessment with its full snapshot |
+
+`/assess` and `/demo/snapshot` save their result only when called with `?store=true` (demo rows are flagged
+`is_demo`). The response then has `"storage": {"stored": true, "id": ...}`.
 
 **Errors:**
 - 422: invalid input, with the reason (unknown fields are rejected too).
-- 503: a model file is missing (run the training pipeline).
+- 503: a model file is missing (run the training pipeline), or storage is not configured (`/assessments`).
+- 502: Supabase returned an error (`/assessments`). A storage failure never blocks or changes an assessment.
+
+## Supabase storage
+
+1. Create a free Supabase project (account: the project owner's own).
+2. Run `supabase/migrations/20261207120000_create_assessments.sql` in the project's SQL editor (or
+   `supabase db push`). It creates `public.assessments` with **row-level security on**: anonymous clients can do
+   nothing, signed-in users may only read their own rows, and no client may insert, update or delete.
+3. Copy `backend/.env.example` to `backend/.env` (git ignores it) and fill in `SUPABASE_URL` and
+   `SUPABASE_SECRET_KEY` (Project Settings → API keys → secret key, `sb_secret_...`).
+4. Restart the API. `/health` shows `"storage_configured": true`.
+
+The secret key bypasses row-level security, so it is read **only by the backend** from the environment. It must
+never go into frontend code, logs or git; error messages from storage never contain it (tested).
+Tests use a fake Supabase (`tests/test_storage.py`), so no real project is needed to run them.
 
 **Every response** carries a `disclaimer`. The recommendation always comes from the deterministic decision engine.
 

@@ -14,7 +14,8 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | **Models** (`ml/training/`, `ml/models/`) | **Done.** 13 trained models (M01–M13) with baselines, model cards and held-out results, listed in **`ml/MODEL_REGISTRY.md`**. |
 | **Digital twins + decision engine** (`backend/cara_core/`) | **Done.** The twins rebuild every model input from raw data. Decision rules give identical results to the frontend (1,050 test cases). |
 | **FastAPI service** (`backend/app/`) | **Done.** Validated endpoints for each twin, the decision engine, full assessment and a labelled demo. Docs at `/docs`; see `backend/README.md`. |
-| Supabase storage, Llama 3 explanations, frontend integration | **Planned** (next steps) |
+| Supabase storage (`backend/app/storage.py`, `supabase/migrations/`) | **Code done and tested against a fake Supabase.** Not yet connected to a real project: that needs a project URL and secret key in `backend/.env` (see `backend/README.md`). |
+| Llama 3 explanations, frontend integration | **Planned** (next steps) |
 
 ## Honesty rules this project follows
 
@@ -168,8 +169,8 @@ provider-specific configuration is included. What any host must provide:
   requires setting Vite's `base` and the router's `basename`.
 - **No environment variables or secrets (current frontend).** The build needs none, the source contains no API keys,
   backend URLs or `localhost` references, and the app makes no network calls of its own yet. Connecting it to the
-  FastAPI backend is a planned step; secrets (for example the Supabase service-role key) will stay server-side in
-  environment variables and never in frontend code.
+  FastAPI backend is a planned step. The Supabase secret key is read only by the backend (`backend/.env`, gitignored)
+  and never goes into frontend code.
 - **External resources: none.** Fonts (Geist, Space Grotesk, Material Symbols) and every illustration are served from the
   application itself, so the page makes no request to Google or any other third party. A strict Content-Security-Policy
   can use `default-src 'self'`, plus `img-src 'self' data:` (the small avatar SVG is inlined by the build) and

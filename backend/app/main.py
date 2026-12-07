@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 from typing import Literal
+from uuid import UUID
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -24,6 +25,7 @@ from cara_core.vehicle_twin import VehicleObservation
 
 from . import schemas as s
 from . import services, settings
+from .storage import StorageError, SupabaseStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("cara.api")
@@ -35,6 +37,8 @@ DISCLAIMER = ("CARA is an advisory research prototype. Recommendations come from
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    app.state.store = SupabaseStore.from_env()
+    log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
     if settings.PRELOAD_MODELS:
         services.preload_models()
     yield
@@ -61,6 +65,21 @@ def ok(result: dict) -> dict:
     return services.jsonable({**result, "disclaimer": DISCLAIMER})
 
 
+def store_snapshot(snapshot: dict, *, store: bool, is_demo: bool, driver_mode: str) -> dict:
+    """Save to Supabase when asked. A storage failure never changes or blocks the assessment itself."""
+    if not store:
+        return {"stored": False, "reason": "not requested (use store=true)"}
+    if not app.state.store.enabled:
+        return {"stored": False, "reason": "storage not configured on the server"}
+    try:
+        sid = app.state.store.save_assessment(services.jsonable(snapshot), is_demo=is_demo, driver_mode=driver_mode,
+                                              api_version=settings.API_VERSION)
+        return {"stored": True, "id": sid}
+    except StorageError as e:
+        log.warning("storage failed: %s", e)
+        return {"stored": False, "reason": str(e)}
+
+
 # ---------------------------------------------------------------- service
 @app.get("/", tags=["service"])
 def root():
@@ -73,7 +92,7 @@ def health():
     missing = {k: v["error"] for k, v in services.STATUS.items() if not v.get("loaded")}
     return {"status": "ok" if not missing else "degraded", "version": settings.API_VERSION,
             "models_loaded": loaded, "models_unavailable": missing,
-            "preloaded": settings.PRELOAD_MODELS}
+            "preloaded": settings.PRELOAD_MODELS, "storage_configured": app.state.store.enabled}
 
 
 @app.get("/models", tags=["service"])
@@ -109,12 +128,13 @@ def decision(body: s.DecisionIn):
 
 
 @app.post("/assess", tags=["decision"])
-def assess(body: s.AssessIn):
+def assess(body: s.AssessIn, store: bool = Query(False, description="Save the snapshot to Supabase")):
     """Full CARA assessment: all three twins, then the decision engine. Returns one snapshot, including the
     `explanation_facts` that the LLM layer will receive (it may only explain, never change, the recommendation)."""
     snapshot = CaraAggregator(body.driver_mode).assess(services.vehicle_obs(body.vehicle),
                                                        services.driver_obs(body.driver),
                                                        services.environment_obs(body.environment))
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=False, driver_mode=body.driver_mode)
     return ok(snapshot)
 
 
@@ -138,7 +158,8 @@ def demo_snapshot(
         sleep_hours: float | None = Query(None, ge=0, le=24),
         weather: s.Weather = "Rain", road: s.Road = "Wet", traffic_density: float = Query(0.42, ge=0, le=1),
         visibility_km: float = Query(7.5, ge=0),
-        driver_mode: Literal["reported", "reported+model"] = "reported+model"):
+        driver_mode: Literal["reported", "reported+model"] = "reported+model",
+        store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)")):
     """End-to-end demonstration on REAL public records (NASA engine and battery cell, a recorded VED trip) and the
     labelled SYNTHETIC wear dataset. Every part says what it is; true values are included for comparison."""
     engine, eng_truth = demo.engine_demo(engine_id)
@@ -155,4 +176,33 @@ def demo_snapshot(
     snapshot = CaraAggregator(driver_mode).assess(vehicle, driver, env)
     snapshot["demo"] = {"engine": eng_truth, "battery": bat_truth, "brakes_and_tires": wear_truth, "trip": trip_label,
                         "driver_inputs": "chosen in the request (self-reported values)"}
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
     return ok(snapshot)
+
+
+# ---------------------------------------------------------------- stored history (Supabase)
+def _store_or_503() -> SupabaseStore:
+    if not app.state.store.enabled:
+        raise HTTPException(503, "storage not configured on the server (SUPABASE_URL / SUPABASE_SECRET_KEY)")
+    return app.state.store
+
+
+@app.get("/assessments", tags=["history"])
+def list_assessments(limit: int = Query(20, ge=1, le=100)):
+    """Most recent stored assessments (summary columns)."""
+    try:
+        return _store_or_503().recent(limit)
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+
+
+@app.get("/assessments/{assessment_id}", tags=["history"])
+def get_assessment(assessment_id: UUID):
+    """One stored assessment with its full snapshot."""
+    try:
+        row = _store_or_503().get(str(assessment_id))
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+    if row is None:
+        raise HTTPException(404, "assessment not found")
+    return row
