@@ -161,3 +161,22 @@ class DecisionIn(Strict):
         if any(not 0 <= v <= 100 for v in self.components.values()):
             raise ValueError("component health must be within 0-100")
         return self
+
+
+Recommendation = Literal["Emergency Alert", "Take Rest", "Slow Down", "Vehicle Service", "Safe Driving"]
+Component = Literal["battery", "brakes", "engine", "tires"]
+
+
+class ExplainIn(Strict):
+    """The `explanation_facts` object of a snapshot (as returned by /assess or stored in Supabase)."""
+    recommendation: Recommendation
+    priority: int = Field(ge=1, le=5)
+    because: list[str] = Field(max_length=12)
+    vhs: float = Field(ge=0, le=100)
+    component_health: dict[Component, float]
+    component_sources: dict[Component, str] = {}
+    driver_reported_mood: Mood
+    driver_model_class: Literal["normal", "stressed_agitated", "fatigued", "high_risk"] | None = None
+    ers: float = Field(ge=0, le=100)
+    environment_inputs: dict[str, str | float | int | None] = {}
+    instructions_for_llm: str | None = None

@@ -30,6 +30,7 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/decision` | Table II rules on direct inputs (the same as the frontend sandbox) |
 | POST | `/assess` | Full assessment: three twins → decision engine → snapshot + `explanation_facts` for the LLM |
 | GET | `/demo/options`, `/demo/snapshot` | End-to-end demo on real NASA / VED records and the labelled synthetic wear data |
+| POST | `/explain` | Plain-language explanation of a decision from its `explanation_facts` (Llama 3, checked) |
 | GET | `/assessments?limit=` | Most recent stored assessments (summary columns) |
 | GET | `/assessments/{id}` | One stored assessment with its full snapshot |
 
@@ -40,6 +41,27 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 - 422: invalid input, with the reason (unknown fields are rejected too).
 - 503: a model file is missing (run the training pipeline), or storage is not configured (`/assessments`).
 - 502: Supabase returned an error (`/assessments`). A storage failure never blocks or changes an assessment.
+
+## Explanations (Llama 3 via Ollama, through LangChain)
+
+`/assess?explain=true`, `/demo/snapshot?explain=true` and `/explain` add an `explanation` object.
+
+- **The LLM only re-words.** It receives only `explanation_facts` (the decided recommendation and the facts behind
+  it). The recommendation comes from the deterministic Table II rules and is never changed by the LLM.
+- **Every LLM text is checked before it is shown** (`app/explainer.py`). It must:
+  - state the decided recommendation word for word;
+  - not name any other recommendation;
+  - use only numbers that appear in the facts;
+  - contain no medical, diagnostic or face/camera wording;
+  - stay under 900 characters.
+- **If any check fails, or Ollama is not running,** the response uses a fixed template sentence instead. `source`
+  says which one was used (`"llm"` or `"template"`), and `fallback_reason` says why. Rejected text is returned as
+  `rejected_llm_text` for evaluation only, never as the explanation.
+- **Setup:** install Ollama (https://ollama.com), then run `ollama pull llama3:8b` once. It is free and runs locally.
+  `/health` shows `llm.reachable` and `llm.model_pulled`.
+- **Settings:** `CARA_LLM_MODEL` (default `llama3:8b`), `CARA_OLLAMA_URL` (default `http://127.0.0.1:11434`),
+  `CARA_LLM_TIMEOUT` (default 120 s) and `CARA_LLM_ENABLED=0` (always use the template).
+- **Speed:** generation on a CPU can take tens of seconds, so explanations are only made when asked for.
 
 ## Supabase storage
 

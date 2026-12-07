@@ -15,7 +15,8 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | **Digital twins + decision engine** (`backend/cara_core/`) | **Done.** The twins rebuild every model input from raw data. Decision rules give identical results to the frontend (1,050 test cases). |
 | **FastAPI service** (`backend/app/`) | **Done.** Validated endpoints for each twin, the decision engine, full assessment and a labelled demo. Docs at `/docs`; see `backend/README.md`. |
 | Supabase storage (`backend/app/storage.py`, `supabase/migrations/`) | **Done.** Tested against a fake Supabase, and verified live on 2026-12-07: migration applied with `supabase db push --remote`, an assessment and a demo snapshot saved and read back through the API. The URL and secret key live only in `backend/.env` (see `backend/README.md`). |
-| Llama 3 explanations, frontend integration | **Planned** (next steps) |
+| Llama 3 explanations (`backend/app/explainer.py`) | **Code done and tested with a stand-in LLM** (guard checks, template fallback). Not yet run with real Llama 3: Ollama is not installed on the development machine yet. |
+| Frontend integration | **Planned** (next step) |
 
 ## Honesty rules this project follows
 

@@ -25,6 +25,7 @@ from cara_core.vehicle_twin import VehicleObservation
 
 from . import schemas as s
 from . import services, settings
+from .explainer import Explainer
 from .storage import StorageError, SupabaseStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -38,6 +39,7 @@ DISCLAIMER = ("CARA is an advisory research prototype. Recommendations come from
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     app.state.store = SupabaseStore.from_env()
+    app.state.explainer = Explainer.from_env()
     log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
     if settings.PRELOAD_MODELS:
         services.preload_models()
@@ -80,6 +82,19 @@ def store_snapshot(snapshot: dict, *, store: bool, is_demo: bool, driver_mode: s
         return {"stored": False, "reason": str(e)}
 
 
+def add_explanation(snapshot: dict, explain: bool) -> None:
+    """The LLM sees only explanation_facts and can only re-word; the decision is never changed here."""
+    if explain:
+        snapshot["explanation"] = app.state.explainer.explain(services.jsonable(snapshot["explanation_facts"]))
+
+
+@app.post("/explain", tags=["decision"])
+def explain_facts(body: s.ExplainIn):
+    """Explain an existing decision from its `explanation_facts` (e.g. from a stored assessment). The
+    recommendation must be one of the five Table II outcomes; the text is checked before it is returned."""
+    return ok({"explanation": app.state.explainer.explain(body.model_dump())})
+
+
 # ---------------------------------------------------------------- service
 @app.get("/", tags=["service"])
 def root():
@@ -92,7 +107,8 @@ def health():
     missing = {k: v["error"] for k, v in services.STATUS.items() if not v.get("loaded")}
     return {"status": "ok" if not missing else "degraded", "version": settings.API_VERSION,
             "models_loaded": loaded, "models_unavailable": missing,
-            "preloaded": settings.PRELOAD_MODELS, "storage_configured": app.state.store.enabled}
+            "preloaded": settings.PRELOAD_MODELS, "storage_configured": app.state.store.enabled,
+            "llm": app.state.explainer.status()}
 
 
 @app.get("/models", tags=["service"])
@@ -128,12 +144,14 @@ def decision(body: s.DecisionIn):
 
 
 @app.post("/assess", tags=["decision"])
-def assess(body: s.AssessIn, store: bool = Query(False, description="Save the snapshot to Supabase")):
+def assess(body: s.AssessIn, store: bool = Query(False, description="Save the snapshot to Supabase"),
+           explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
     """Full CARA assessment: all three twins, then the decision engine. Returns one snapshot, including the
     `explanation_facts` that the LLM layer will receive (it may only explain, never change, the recommendation)."""
     snapshot = CaraAggregator(body.driver_mode).assess(services.vehicle_obs(body.vehicle),
                                                        services.driver_obs(body.driver),
                                                        services.environment_obs(body.environment))
+    add_explanation(snapshot, explain)
     snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=False, driver_mode=body.driver_mode)
     return ok(snapshot)
 
@@ -159,7 +177,8 @@ def demo_snapshot(
         weather: s.Weather = "Rain", road: s.Road = "Wet", traffic_density: float = Query(0.42, ge=0, le=1),
         visibility_km: float = Query(7.5, ge=0),
         driver_mode: Literal["reported", "reported+model"] = "reported+model",
-        store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)")):
+        store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)"),
+        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
     """End-to-end demonstration on REAL public records (NASA engine and battery cell, a recorded VED trip) and the
     labelled SYNTHETIC wear dataset. Every part says what it is; true values are included for comparison."""
     engine, eng_truth = demo.engine_demo(engine_id)
@@ -176,6 +195,7 @@ def demo_snapshot(
     snapshot = CaraAggregator(driver_mode).assess(vehicle, driver, env)
     snapshot["demo"] = {"engine": eng_truth, "battery": bat_truth, "brakes_and_tires": wear_truth, "trip": trip_label,
                         "driver_inputs": "chosen in the request (self-reported values)"}
+    add_explanation(snapshot, explain)
     snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
     return ok(snapshot)
 

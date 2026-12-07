@@ -11,4 +11,9 @@ tensorflow==2.21.0     # battery next-check forecast (M03); the rest of the back
 fastapi==0.116.1
 uvicorn==0.35.0
 pydantic==2.11.7
-httpx==0.28.1          # used by the API tests (FastAPI TestClient)
+httpx==0.28.1          # Supabase REST calls and the API tests (FastAPI TestClient)
+# Explanation layer (backend/app/explainer.py): Llama 3 through Ollama via LangChain. Optional at run time:
+# without Ollama running, explanations fall back to the fixed template.
+langchain-core==1.9.2
+langchain-ollama==1.2.0
+ollama==0.6.5
