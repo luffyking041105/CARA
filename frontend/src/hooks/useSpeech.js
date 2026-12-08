@@ -14,9 +14,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 //   * An online ("Natural") voice can fail -> retry once with a local female voice (e.g. Zira), and remember to use
 //     local voices.
 // CARA's voice: an energetic female voice. Preferred order: Edge "Natural" female (Ava/Jenny/Aria/Emma),
-// Chrome "Google US English", a local female voice (Zira/Hazel/Susan), then any local voice. Slightly faster and
-// higher than default (rate 1.08, pitch 1.12) to sound lively. The driver can still pick another voice on the
-// Conversation page.
+// Chrome "Google US English", a local female voice (Zira/Hazel/Susan), then any local voice. Speed is a little
+// slower than default (rate 0.95) so a driver can follow easily; pitch is slightly higher (1.12) to sound lively.
+// The driver can still pick another voice on the Conversation page.
 //   * Starting recognition while a previous one is still open throws -> abort it and wait first.
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -98,7 +98,7 @@ export default function useSpeech() {
         u.lang = 'en-US';
       }
       // a little quicker and brighter than default: energetic, still easy to follow while driving
-      u.rate = 1.08;
+      u.rate = 0.95;
       u.pitch = 1.12;
       let done = false;
       const finish = (err) => {
