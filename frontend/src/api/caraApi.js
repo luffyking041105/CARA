@@ -83,6 +83,25 @@ export function getDemoSnapshot(params, { explain = false, store = false, ...opt
   return request(`/demo/snapshot?${q}`, { timeoutMs: explain ? EXPLAIN_TIMEOUT_MS : 30000, ...opts });
 }
 
+// A random test scenario (real/proxy/synthetic records + simulated driver and environment). `seed` repeats one
+// exactly; `reportedMood` replaces the random mood with what the driver said in the conversation.
+export function getDemoRandom({ seed, reportedMood, store = false } = {}, opts) {
+  const q = new URLSearchParams();
+  if (seed) q.set('seed', String(seed));
+  if (reportedMood) q.set('reported_mood', reportedMood);
+  if (store) q.set('store', 'true');
+  return request(`/demo/random?${q}`, { timeoutMs: 30000, ...opts });
+}
+
+// CARA's conversation. mode "briefing" summarises a new assessment; mode "chat" answers the driver's last message.
+export const postChat = ({ mode = 'chat', messages = [], facts = null }, opts) =>
+  request('/chat', {
+    method: 'POST',
+    body: { mode, messages: messages.map(({ role, content }) => ({ role, content })), ...(facts ? { facts } : {}) },
+    timeoutMs: EXPLAIN_TIMEOUT_MS,
+    ...opts,
+  });
+
 export const listAssessments = (limit = 20, opts) => request(`/assessments?limit=${limit}`, opts);
 export const getAssessment = (id, opts) => request(`/assessments/${encodeURIComponent(id)}`, opts);
 

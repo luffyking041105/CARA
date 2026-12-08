@@ -11,8 +11,8 @@ export default function PrototypeNotice() {
         <span className="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">info</span>
         <span className="text-on-surface font-semibold">CARA is an advisory research prototype.</span>
         <span>
-          The Recommendations screen and the Decision Engine cross-check use the CARA API (trained models and the deterministic
-          Table II rules) when it is running. Other screens are a browser simulation with illustrative values. No live vehicle
+          The Conversation Assistant, the Recommendations screen and the Decision Engine cross-check use the CARA API (trained
+          models, the deterministic Table II rules and a checked local Llama 3) when it is running. Other screens are a browser simulation with illustrative values. No live vehicle
           telemetry is connected, and nothing here is a medical or psychological diagnosis.
         </span>
       </p>

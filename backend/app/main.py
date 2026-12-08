@@ -22,9 +22,11 @@ from cara_core.environment_twin import EnvironmentObservation
 from cara_core.model_store import ModelNotAvailable
 from cara_core.driver_twin import DriverObservation
 from cara_core.vehicle_twin import VehicleObservation
+from cara_core.random_scenario import random_scenario
 
 from . import schemas as s
 from . import services, settings
+from .conversation import Conversation
 from .explainer import Explainer
 from .storage import StorageError, SupabaseStore
 
@@ -40,6 +42,7 @@ DISCLAIMER = ("CARA is an advisory research prototype. Recommendations come from
 async def lifespan(_: FastAPI):
     app.state.store = SupabaseStore.from_env()
     app.state.explainer = Explainer.from_env()
+    app.state.conversation = Conversation.from_env()
     log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
     if settings.PRELOAD_MODELS:
         services.preload_models()
@@ -165,6 +168,65 @@ def demo_options():
             "trips": 4}
 
 
+def build_demo_snapshot(*, engine_id, battery_cell, battery_check, wear_vehicle, wear_snapshot, trip, reported_mood,
+                        reported_fatigue, hour_of_day, continuous_driving_min, sleep_hours, weather, road,
+                        traffic_density, visibility_km, driver_mode) -> dict:
+    engine, eng_truth = demo.engine_demo(engine_id)
+    feats, history, bat_truth = demo.battery_demo(battery_cell, battery_check)
+    profile, brakes, tyres, wear_truth = demo.wear_demo(wear_vehicle, wear_snapshot)
+    trip_samples, trip_label = demo.vehicle_trip_demo(trip)
+    vehicle = VehicleObservation(profile=profile, battery=feats, engine=engine, brakes=brakes, tires=tyres,
+                                 battery_history=history)
+    driver = DriverObservation(reported_mood=reported_mood, reported_fatigue=reported_fatigue, hour_of_day=hour_of_day,
+                               continuous_driving_min=continuous_driving_min, sleep_hours=sleep_hours,
+                               trip_samples=trip_samples)
+    env = EnvironmentObservation(weather, road, visibility_km, traffic_density=traffic_density,
+                                 source="demo: chosen in the request")
+    snapshot = CaraAggregator(driver_mode).assess(vehicle, driver, env)
+    snapshot["demo"] = {"engine": eng_truth, "battery": bat_truth, "brakes_and_tires": wear_truth, "trip": trip_label,
+                        "driver_inputs": "chosen in the request (self-reported values)"}
+    return snapshot
+
+
+@app.get("/demo/random", tags=["demo"])
+def demo_random(
+        seed: int | None = Query(None, ge=1, description="Repeat a scenario exactly; omit for a new random one"),
+        reported_mood: s.Mood | None = Query(None, description="Override the random mood with the driver's own report"),
+        driver_mode: Literal["reported", "reported+model"] = "reported+model",
+        store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)"),
+        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
+    """A RANDOM TEST SCENARIO for demonstrations: real/proxy/synthetic vehicle records picked at random from the models'
+    datasets, with randomly generated (simulated) driver self-reports and environment. The same seed gives the same
+    scenario. `reported_mood` replaces the random mood when the driver has said how they feel."""
+    sc = random_scenario(seed)
+    params = dict(sc["params"])
+    if reported_mood is not None:
+        params["reported_mood"] = reported_mood
+        sc["mood_source"] = "reported by the driver in the conversation"
+    else:
+        sc["mood_source"] = "random (simulated)"
+    snapshot = build_demo_snapshot(**params, driver_mode=driver_mode)
+    snapshot["demo"]["driver_inputs"] = "randomly generated (simulated)" + (
+        "; mood reported by the driver" if reported_mood else "")
+    snapshot["environment"]["source"] = "random test scenario (simulated)"
+    snapshot["scenario"] = {**sc, "params": params}
+    add_explanation(snapshot, explain)
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
+    return ok(snapshot)
+
+
+@app.post("/chat", tags=["conversation"])
+def chat(body: s.ChatIn):
+    """CARA's friendly conversation, grounded in the current assessment's `explanation_facts`. The safety advice is
+    never changed here: every LLM reply is checked, emergencies and self-reported moods are handled by fixed rules.
+    mode=briefing gives the opening summary of a new assessment."""
+    facts = body.facts.model_dump() if body.facts else None
+    conv = app.state.conversation
+    if body.mode == "briefing":
+        return conv.briefing(facts)
+    return conv.chat([m.model_dump() for m in body.messages], facts)
+
+
 @app.get("/demo/snapshot", tags=["demo"])
 def demo_snapshot(
         engine_id: str = Query("FD001_031", description="NASA C-MAPSS test engine, e.g. FD001_031"),
@@ -181,20 +243,12 @@ def demo_snapshot(
         explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
     """End-to-end demonstration on REAL public records (NASA engine and battery cell, a recorded VED trip) and the
     labelled SYNTHETIC wear dataset. Every part says what it is; true values are included for comparison."""
-    engine, eng_truth = demo.engine_demo(engine_id)
-    feats, history, bat_truth = demo.battery_demo(battery_cell, battery_check)
-    profile, brakes, tyres, wear_truth = demo.wear_demo(wear_vehicle, wear_snapshot)
-    trip_samples, trip_label = demo.vehicle_trip_demo(trip)
-    vehicle = VehicleObservation(profile=profile, battery=feats, engine=engine, brakes=brakes, tires=tyres,
-                                 battery_history=history)
-    driver = DriverObservation(reported_mood=reported_mood, reported_fatigue=reported_fatigue, hour_of_day=hour_of_day,
-                               continuous_driving_min=continuous_driving_min, sleep_hours=sleep_hours,
-                               trip_samples=trip_samples)
-    env = EnvironmentObservation(weather, road, visibility_km, traffic_density=traffic_density,
-                                 source="demo: chosen in the request")
-    snapshot = CaraAggregator(driver_mode).assess(vehicle, driver, env)
-    snapshot["demo"] = {"engine": eng_truth, "battery": bat_truth, "brakes_and_tires": wear_truth, "trip": trip_label,
-                        "driver_inputs": "chosen in the request (self-reported values)"}
+    snapshot = build_demo_snapshot(
+        engine_id=engine_id, battery_cell=battery_cell, battery_check=battery_check, wear_vehicle=wear_vehicle,
+        wear_snapshot=wear_snapshot, trip=trip, reported_mood=reported_mood, reported_fatigue=reported_fatigue,
+        hour_of_day=hour_of_day, continuous_driving_min=continuous_driving_min, sleep_hours=sleep_hours,
+        weather=weather, road=road, traffic_density=traffic_density, visibility_km=visibility_km,
+        driver_mode=driver_mode)
     add_explanation(snapshot, explain)
     snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
     return ok(snapshot)

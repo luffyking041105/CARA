@@ -180,3 +180,23 @@ class ExplainIn(Strict):
     ers: float = Field(ge=0, le=100)
     environment_inputs: dict[str, str | float | int | None] = {}
     instructions_for_llm: str | None = None
+
+
+class ChatMessage(Strict):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1000)
+
+
+class ChatIn(Strict):
+    """A conversation turn. `facts` is the current assessment's `explanation_facts` (omit before the first one)."""
+    mode: Literal["chat", "briefing"] = "chat"
+    messages: list[ChatMessage] = Field(default_factory=list, max_length=60)
+    facts: ExplainIn | None = None
+
+    @model_validator(mode="after")
+    def needs(self):
+        if self.mode == "briefing" and self.facts is None:
+            raise ValueError("briefing needs facts")
+        if self.mode == "chat" and not any(m.role == "user" for m in self.messages):
+            raise ValueError("chat needs at least one driver message")
+        return self

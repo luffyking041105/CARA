@@ -140,12 +140,13 @@ def template_text(facts: dict) -> str:
             "Driver mood is as reported by the driver. CARA is advisory only.")
 
 
-def ollama_generate(url: str, model: str, timeout: float) -> Generate:
-    """LangChain ChatOllama call (imported lazily so the API runs without it)."""
+def ollama_generate(url: str, model: str, timeout: float, temperature: float = 0.0, num_predict: int = 220) -> Generate:
+    """LangChain ChatOllama call (imported lazily so the API runs without it). Explanations use temperature 0;
+    the conversation layer uses a little more for natural chat."""
     from langchain_core.messages import HumanMessage, SystemMessage
     from langchain_ollama import ChatOllama
 
-    llm = ChatOllama(model=model, base_url=url, temperature=0, seed=7, num_predict=220,
+    llm = ChatOllama(model=model, base_url=url, temperature=temperature, seed=7, num_predict=num_predict,
                      client_kwargs={"timeout": timeout})
 
     def generate(system: str, user: str) -> str:

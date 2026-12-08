@@ -65,7 +65,7 @@ export default function Sidebar({ open = false, onClose = () => {}, inert = fals
             <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Twins</span>
             <span className="flex items-center gap-1.5 text-[10px] text-tertiary">
               <span className="h-1.5 w-1.5 rounded-full bg-tertiary" aria-hidden="true"></span>
-              {apiStatus === 'online' ? 'Backend on Recommendations' : 'Browser simulation only'}
+              {apiStatus === 'online' ? 'Backend connected' : 'Browser simulation only'}
             </span>
           </div>
         </div>

@@ -84,6 +84,16 @@ def battery_demo(cell: str = "RW3", check: int = 20) -> tuple[dict, BatteryHisto
                 "leave-one-cell-out results in ml/MODEL_REGISTRY.md."}
 
 
+def battery_check_range(cell: str) -> tuple[int, int]:
+    """Valid `check` values (inclusive) for battery_demo."""
+    n = int((_battery_table()["cell"] == cell).sum())
+    return 3, n - 2
+
+
+def wear_snapshot_count(veh_id: int) -> int:
+    return int((_wear()["veh_id"] == veh_id).sum())
+
+
 def vehicle_trip_demo(index: int = 0) -> tuple[pd.DataFrame, dict]:
     """A real recorded VED trip (speed trace) for the telematics and Driver Twin."""
     t = pd.read_csv(PROCESSED / "vehicle_ved" / "sample_trips_timeseries.csv")

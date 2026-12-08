@@ -1,6 +1,7 @@
 // These four screens exist in the Stitch export only as generic placeholder cards (no dedicated design was exported),
 // and the functionality does not exist yet. `planned` describes what is intended, NOT what is available.
-// (The Recommendations screen is now implemented: pages/RecommendationsPage.jsx, backed by the CARA API.)
+// (Recommendations and the Conversation Assistant are now implemented: pages/RecommendationsPage.jsx and
+// pages/AssistantPage.jsx, backed by the CARA API.)
 export const placeholderPages = [
   {
     path: 'insights',
@@ -8,13 +9,6 @@ export const placeholderPages = [
     icon: 'insights',
     planned:
       'Planned: journey-level summaries of vehicle, driver and environment states. No journey data is recorded or stored in this prototype.',
-  },
-  {
-    path: 'assistant',
-    title: 'CARA Conversational Assistant',
-    icon: 'terminal',
-    planned:
-      'Planned: a conversational module that explains the selected recommendation in plain language. No language model, conversation backend or speech input is connected.',
   },
   {
     path: 'settings',

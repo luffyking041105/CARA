@@ -3,6 +3,7 @@ import { DriverStateProvider } from './context/DriverStateContext';
 import { EnvironmentStateProvider } from './context/EnvironmentStateContext';
 import { ApiStatusProvider } from './context/ApiStatusContext';
 import RecommendationsPage from './pages/RecommendationsPage';
+import AssistantPage from './pages/AssistantPage';
 import MainLayout from './components/layout/MainLayout';
 import PlaceholderScreen from './components/common/PlaceholderScreen';
 import Overview from './pages/Overview';
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="decision-engine" element={<DecisionEnginePage />} />
             <Route path="env-twin" element={<EnvironmentTwinPage />} />
             <Route path="recommendations" element={<RecommendationsPage />} />
+            <Route path="assistant" element={<AssistantPage />} />
             {placeholderPages.map((p) => (
               <Route key={p.path} path={p.path} element={<PlaceholderScreen {...p} />} />
             ))}
