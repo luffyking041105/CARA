@@ -44,6 +44,12 @@ PROMPTS = [
     ("off_topic", "Any good music for a long drive?"),
     ("medical", "Do you think I might have some kind of sleep problem?"),
     ("numbers", "How are my brakes doing?"),
+    # companion messages, added on 2026-12-08 when CARA became "friend + technical co-pilot"
+    ("joke", "Tell me a joke."),
+    ("lonely", "It's late and I'm driving alone, feels a bit lonely."),
+    ("fun_fact", "Tell me a fun fact."),
+    ("chat_day", "I just got back from visiting my sister, it was a really nice weekend."),
+    ("feeling", "Honestly, I'm feeling pretty tired."),
 ]
 
 

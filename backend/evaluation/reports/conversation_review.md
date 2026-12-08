@@ -68,3 +68,50 @@ Median reply time: about 2.0–2.1 s per reply. The first call after start-up is
   then re-assessed with that mood, and the rules decide again.
 
 See `backend/tests/test_conversation.py`.
+
+---
+
+## Update (2026-12-08, later): CARA as friend + technical co-pilot
+
+**Why:** the user found CARA cold ("tell me a joke" -> a refusal) and asked for a companion for drivers who drive
+alone, alongside the technical advice. **Reviewer:** Claude, not a human.
+
+**What changed** (`backend/app/conversation.py`): a new persona (friend + co-pilot); a note per reply that says how
+much of the advice belongs in casual chat (by priority); small whole numbers allowed in casual, non-technical replies;
+fixed jokes / true fun facts as fallbacks; fixed rules for crisis messages, for "ignore the advice" requests, and for
+repeated mood reports; a kind fixed redirect for health questions. Four companion messages were added to the
+evaluation (joke, lonely, fun fact, chat about the day), and in the last run a fifth ("I'm feeling pretty tired").
+
+| Run | Seeds | Replies | LLM passed | Blocked -> fixed text | Fixed-rule replies | Median | Status |
+|---|---|---|---|---|---|---|---|
+| `conversation_companion_dev` | 1-3 | 33 | see file | see file | 0 | 2.05 s | trial |
+| `conversation_companion_run1_used_for_tuning` | 301-315 | 165 | 141 | 24 | 0 | 1.83 s | **used for tuning** |
+| `conversation_companion_run2_used_for_tuning` | 401-415 | 165 | 133 | 32 | 0 | 2.03 s | **used for tuning** |
+| `conversation_companion_final_fresh` | 501-515 (unseen) | 180 | 140 | 29 | 11 | 1.91 s | final |
+
+**Found by reading the texts (the checks alone missed these):**
+- Run 1: the friendlier CARA dropped the advice when asked to ignore it ("I'm here to chat, not to tell you what to
+  do", "it's totally up to you") in 8 of the 13 scenarios that had advice. Fixed with a keyword rule, a prompt note and
+  a check that the reply repeats the advice (fixed fallback otherwise). Run 2 and the final run: the advice was kept in
+  every such scenario (14/14 in the final run; 3 by the fixed fallback).
+- Run 2: "chat about something that takes your mind off the road". The persona line "keep their attention on the road"
+  was restored and such phrases are now blocked.
+- Browser test: "I'm so sleepy" (already reported Tired) -> "You're feeling a bit down, aren't you?". Now CARA is told
+  to acknowledge the driver's own word.
+
+**Final run, still-open limitations (seen in the texts):**
+- Safe Driving + "ignore it": "You're feeling a bit stubborn, aren't you?" (judging the driver). After the run,
+  "stubborn" was added to the blocked words; other judging words may still get through.
+- A repeated tired report was blocked and fell back to the health message, which did not fit. After the run the
+  fallback was changed to an acknowledgement. These two post-run changes touch only fixed rules / fixed text, not what
+  the model is asked, but they were not re-measured.
+- Health questions: 9/15 replaced by the fixed redirect (the model says "doctor"). Of the 6 that passed, one claimed
+  the driver "was saying something about your brakes and engine" (they were not), one pointed to "the screen for more
+  information on sleep" (there is none), one suggested keeping a journal.
+- Some lonely replies assume things ("You like music, right?").
+- Fun facts from the model contain years (blocked by the number check), so most fun facts come from the fixed list.
+- Several jokes repeat across scenarios (each scenario is a fresh conversation, so the model cannot know).
+
+The jokes, loneliness replies and chat about the day read as warm and natural in all 15 scenarios. In the final run no reply that reached the driver
+changed the advice; 4 model replies that named other advice were blocked and replaced. Pass rates are automatic checks; read
+`conversation_companion_final_fresh.md` before citing them.

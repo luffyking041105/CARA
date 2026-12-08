@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { driverStateLabel, useDriverState } from '../../context/DriverStateContext';
 import avatarNeutral from '../../assets/illustrations/avatar-neutral.svg';
 import { useApiStatus } from '../../context/ApiStatusContext';
+import { useCaraVoice } from '../../context/CaraVoiceContext';
+import { useLiveTwin } from '../../context/LiveTwinContext';
 
 // Live status of the CARA API. The text (not only the colour) says the state.
 function ApiStatusChip() {
@@ -30,6 +32,32 @@ function ApiStatusChip() {
     >
       <span className={`h-2 w-2 rounded-full ${view.dot}`} aria-hidden="true"></span>
       <span className="text-xs text-on-surface font-medium">{view.text}</span>
+    </button>
+  );
+}
+
+// START for CARA's voice guide, on every screen. Before: "START CARA" (welcome + a new random scenario). While CARA
+// runs: "NEW SCENARIO". The round corner indicator then shows listening / speaking and has the stop button.
+function StartCaraPill() {
+  const { status } = useApiStatus();
+  const voice = useCaraVoice();
+  const { loading } = useLiveTwin();
+  const online = status === 'online';
+  const label = loading && voice.active ? 'Assessing…' : voice.active ? 'New scenario' : 'Start CARA';
+  return (
+    <button
+      type="button"
+      onClick={voice.start}
+      disabled={!online || (loading && voice.active)}
+      title={online ? (voice.active ? 'CARA assesses a new random scenario' : 'CARA welcomes you, assesses a random scenario and talks with you') : 'Start the CARA API first'}
+      className="flex items-center gap-1.5 pl-1.5 pr-3.5 py-1 rounded-full bg-primary-container text-on-primary-container font-semibold text-xs uppercase tracking-wider whitespace-nowrap shadow-[0_0_14px_rgba(0,212,255,0.35)] hover:shadow-[0_0_20px_rgba(0,212,255,0.55)] hover:brightness-110 active:scale-[0.97] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span className="w-6 h-6 rounded-full bg-on-primary-container/15 flex items-center justify-center">
+        <span className={`material-symbols-outlined text-[16px] ${loading && voice.active ? 'animate-spin' : ''}`} aria-hidden="true">
+          {loading && voice.active ? 'progress_activity' : voice.active ? 'shuffle' : 'power_settings_new'}
+        </span>
+      </span>
+      {label}
     </button>
   );
 }
@@ -84,6 +112,7 @@ export default function Topbar({ onMenu = () => {}, menuOpen = false, menuButton
           <span className="hidden sm:inline text-xs text-on-surface-variant whitespace-nowrap">Dual Motor AWD</span>
         </div>
         <ApiStatusChip />
+        <StartCaraPill />
         <div className="hidden 2xl:flex items-center px-3 py-1 rounded-full bg-surface-container-high/60">
           <span className="text-[11px] text-primary tracking-wider uppercase font-semibold">Demo / Research Sandbox Mode</span>
         </div>

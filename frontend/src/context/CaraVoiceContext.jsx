@@ -5,7 +5,7 @@ import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from './LiveTwinContext';
 
 // CARA's voice guide: ONE conversation that runs in the background on every screen.
-//   START (Overview, or the Conversation page) -> welcome -> "let me assess the situation" -> a new random scenario,
+//   START CARA (top bar, or the Conversation page) -> welcome -> "let me assess the situation" -> a new random scenario,
 //   which every screen shows -> spoken briefing -> CARA opens the screen behind the advice and highlights the part
 //   (nothing is highlighted when the rules found no problem) -> hands-free: the driver just talks.
 //   "How is the engine?" -> the Vehicle Twin opens with the engine highlighted, and CARA answers about it.
@@ -16,12 +16,21 @@ import { useLiveTwin } from './LiveTwinContext';
 // Which screen and part to show is decided by fixed backend rules (backend/app/focus.py), never by the LLM.
 
 const SCREEN_PATH = { overview: '/', vehicle: '/vehicle-twin', driver: '/driver-twin', environment: '/env-twin' };
-const WELCOME = "Hey there, welcome aboard! I'm CARA, your driving buddy. Let me assess the situation.";
+const WELCOME = "Hey there, welcome aboard! I'm CARA, your co-pilot and driving buddy for this trip. Let me assess the situation.";
+// Friendly check-ins when the driver has been quiet for a while (company for lonely drivers). Fixed lines, no LLM.
+const CHECK_INS = [
+  "Still with me? I'm right here if you feel like chatting.",
+  "It's gone a bit quiet. Want to hear a joke or a fun fact?",
+  "How's the drive going so far?",
+  'Tell me something good that happened today.',
+  "I'm here keeping you company. What kind of music are you into?",
+];
+const CHECK_IN_AFTER = 3; // silent listens (about 20 to 30 seconds in Chrome) before a check-in
 const NEXT = 'Alright, a brand new scenario. Let me assess the situation.';
 const CHECKED = "Okay, I've checked the car, you and the road.";
 const CHANGED_SCENARIO = 'I see the scenario has changed. Let me take a look.';
 const CHANGED_MOOD = (mood) => `Got it, you're feeling ${mood.toLowerCase()}. Let me re-check with that.`;
-const MAX_SILENT_LISTENS = 6; // after this many silent listens in a row CARA stops listening until the mic is tapped
+const MAX_SILENT_LISTENS = 8; // after this many silent listens in a row CARA stops listening until the mic is tapped
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Symbols a speech voice reads badly ("ERS 90.2 ≥ 85") -> words. Only the spoken audio changes, not the transcript.
 export const spoken = (text) =>
@@ -131,8 +140,18 @@ export function CaraVoiceProvider({ children }) {
   };
 
   // Hands-free: keep listening between turns while the session runs.
+  const checkIns = useRef(0);
+  const checkIn = async () => {
+    let line = CHECK_INS[checkIns.current % CHECK_INS.length];
+    checkIns.current += 1;
+    const f = r.current.snapshot?.explanation_facts;
+    if (f && f.priority <= 2) line += ` And remember, my advice is still "${f.recommendation}".`;
+    await say(line);
+  };
+
   const loop = async (t) => {
     let silent = 0;
+    let checkedIn = false;
     setPaused(false);
     while (t === token.current && r.current.active) {
       const { handsFree: hf, voiceOn: v, speech: s } = r.current;
@@ -154,9 +173,14 @@ export function CaraVoiceProvider({ children }) {
           setPaused(true);
           return;
         }
+        if (silent === CHECK_IN_AFTER && !checkedIn) {
+          checkedIn = true; // one check-in per quiet stretch, so CARA never nags
+          await run(checkIn);
+        }
         continue;
       }
       silent = 0;
+      checkedIn = false;
       await run(() => respond(text));
     }
   };

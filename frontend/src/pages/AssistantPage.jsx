@@ -72,10 +72,11 @@ export default function AssistantPage() {
         </div>
         <h1 className="text-3xl lg:text-4xl text-on-surface font-semibold tracking-tight">CARA Conversation</h1>
         <p className="text-on-surface-variant text-sm">
-          This is the text view of CARA’s voice conversation. The main way to use CARA is by voice from any screen: press START on
-          the Overview, and CARA welcomes you, assesses a random test scenario with the trained models and the Table II rules, opens
+          This is the text view of CARA’s voice conversation. The main way to use CARA is by voice from any screen: press START CARA
+          in the top bar, and CARA welcomes you, assesses a random test scenario with the trained models and the Table II rules, opens
           the screen behind its advice and highlights the part. Ask “how is the engine?” and it shows you the engine. Tell CARA how
-          you feel (“I’m really tired”) and it re-checks with your report. The safety advice always comes from the fixed rules, never
+          you feel (“I’m really tired”) and it re-checks with your report. CARA is also a friend for the drive: ask for a joke or
+          a fun fact, or just chat, and it checks in if it has gone quiet for a while. The safety advice always comes from the fixed rules, never
           from the language model.
         </p>
       </section>

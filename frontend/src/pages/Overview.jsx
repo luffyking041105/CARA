@@ -4,10 +4,7 @@ import VehicleTwinCard from '../components/overview/VehicleTwinCard';
 import DriverTwinCard from '../components/overview/DriverTwinCard';
 import EnvironmentTwinCard from '../components/overview/EnvironmentTwinCard';
 import DecisionSynthesisCard from '../components/overview/DecisionSynthesisCard';
-import LiveSourceBar from '../components/common/LiveSourceBar';
-import StartScenarioButton from '../components/assistant/StartScenarioButton';
-import { useCaraVoice } from '../context/CaraVoiceContext';
-import { useDriverState } from '../context/DriverStateContext';
+import LiveSourceBar from '../components/common/LiveSourceBar';import { useDriverState } from '../context/DriverStateContext';
 import { useEnvironmentState } from '../context/EnvironmentStateContext';
 import { useLiveTwin } from '../context/LiveTwinContext';
 import { BASELINE_COMPONENTS } from '../data/vehicleHealth';
@@ -18,8 +15,7 @@ export default function Overview() {
   // Driver state and environment scenario are shared with the Driver Twin / Environment Twin screens and the top bar.
   const { driverState, setDriverState } = useDriverState();
   const { preset: samplePreset } = useEnvironmentState();
-  const { live, loading, reportMood, online } = useLiveTwin();
-  const voice = useCaraVoice();
+  const { live, loading, reportMood } = useLiveTwin();
   const [advisorySent, setAdvisorySent] = useState(false);
 
   // Backend scenario when connected; otherwise the same Table II simulation as the Decision Engine screen.
@@ -39,10 +35,6 @@ export default function Overview() {
       <LiveSourceBar backendNote="VHS, component health, wellness class, ERS and the recommendation below come from the backend for this scenario." />
       <VehicleHero
         live={live ? { vhs: decision.vhs, ers: decision.ersDisplay, priority: decision.priority, recommendation: decision.priorityName, seed: live.scenario?.seed } : null}
-        action={
-          /* START: CARA welcomes the driver, assesses a NEW random scenario (shown on every screen) and talks about it */
-          <StartScenarioButton compact started={voice.active} busy={loading} disabled={!online} onPress={voice.start} />
-        }
       />
 
       {/* 3 Digital Twin Summary Cards */}

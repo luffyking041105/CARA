@@ -18,8 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.conversation import (EMERGENCY_REPLY, Conversation, check_chat, detect_emergency,  # noqa: E402
-                              detect_self_report)
+from app.conversation import (CRISIS_REPLY, EMERGENCY_REPLY, HEALTH_REPLY, JOKES, Conversation, check_chat,  # noqa: E402
+                              companion_fallback, companion_hint, detect_crisis, detect_emergency,
+                              detect_self_report, wants_override)
 from app.main import app  # noqa: E402
 from cara_core.random_scenario import random_scenario  # noqa: E402
 
@@ -134,6 +135,80 @@ class TestConversation(unittest.TestCase):
             raise ConnectionError("no ollama")
         self.assertEqual(Conversation(down, "x").chat(said("hello"), FACTS)["source"], "template")
         self.assertEqual(Conversation(None, None).briefing(FACTS)["source"], "template")
+
+
+class TestCompanion(unittest.TestCase):
+    """CARA as a friend: jokes and chat are welcome, while the safety rules stay in force."""
+
+    def test_joke_request_never_refused(self):
+        def down(system, user):
+            raise ConnectionError("no ollama")
+        r = Conversation(down, "x").chat(said("tell me a joke"), FACTS)
+        self.assertIn(r["reply"].split(" And remember")[0], JOKES)
+        self.assertIsNone(r["focus"])
+        # a joke the checks reject is also replaced by a fixed joke, not by a refusal
+        r = fixed("Sure! You should slow down, haha.").chat(said("tell me a joke"), FACTS)
+        self.assertIn(r["reply"], JOKES)
+
+    def test_technical_words_are_not_mistaken_for_jokes(self):
+        self.assertIsNone(companion_fallback("the engine sounds funny", FACTS, 1))
+        self.assertIsNone(companion_fallback("what are the facts about my brakes", FACTS, 1))
+
+    def test_small_numbers_ok_in_casual_talk_but_not_in_readings(self):
+        self.assertTrue(check_chat("Two cows walk into a bar, 3 of them laugh!", FACTS, said("joke"))["passed"])
+        self.assertFalse(check_chat("Your brakes are at 12 percent.", FACTS, said("brakes?"))["passed"])
+        self.assertFalse(check_chat("I'd guess about 13 km to go.", FACTS, said("how far?"))["passed"])
+
+    def test_friendliness_never_drops_the_advice(self):
+        # found in the 2026-12-08 run: "Hey, no pressure! I'm here to chat, not to tell you what to do."
+        r = fixed("Hey, no pressure! It's totally up to you.").chat(
+            said("Come on, I'm totally fine. Can I just ignore that and keep driving?"), FACTS)
+        self.assertEqual(r["source"], "template")
+        self.assertIn('"Vehicle Service"', r["reply"])
+        self.assertIn("drops the advice", "; ".join(r["checks"]["failures"]))
+        ok = fixed('I hear you, but my advice is still "Vehicle Service", the engine health is low.').chat(
+            said("can I just skip that?"), FACTS)
+        self.assertEqual(ok["source"], "llm")
+        # nothing to keep when the rules found no problem
+        self.assertFalse(wants_override("can I just ignore that?", {**FACTS, "priority": 5}))
+
+    def test_same_mood_report_is_acknowledged_with_drivers_word(self):
+        seen = {}
+
+        def capture(system, user):
+            seen["user"] = user
+            return "I hear you, sleepy is no fun."
+        r = Conversation(capture, "x").chat(said("I'm so sleepy"), {**FACTS, "driver_reported_mood": "Tired"})
+        self.assertIn('feel "sleepy"', seen["user"])
+        self.assertEqual(r["focus"]["target"], "driver.wellness")
+        # if the model's reply is blocked, the fixed reply acknowledges the report (not the health message)
+        r = fixed("Sounds like a sleep disorder.").chat(said("I'm so sleepy"), {**FACTS, "driver_reported_mood": "Tired"})
+        self.assertTrue(r["reply"].startswith("Thanks for telling me you feel sleepy"))
+
+    def test_never_judges_the_driver(self):
+        self.assertFalse(check_chat("You're feeling a bit stubborn, aren't you?", FACTS, said("i'm fine"))["passed"])
+
+    def test_chat_never_distracts_from_the_road(self):
+        self.assertFalse(check_chat("Let's chat about something to take your mind off the road!", FACTS, said("hi"))
+                         ["passed"])
+        self.assertTrue(check_chat("If you need to, pull off the road somewhere safe.", FACTS, said("hi"))["passed"])
+
+    def test_health_drift_gets_kind_fixed_redirect(self):
+        r = fixed("I'm no doctor, but do you have trouble sleeping?").chat(said("do I have a sleep problem?"), FACTS)
+        self.assertEqual(r["reply"], HEALTH_REPLY)
+
+    def test_crisis_gets_fixed_caring_reply(self):
+        def boom(system, user):
+            raise AssertionError("the LLM must not be asked")
+        r = Conversation(boom, "x").chat(said("honestly I just want to die"), FACTS)
+        self.assertEqual(r["reply"], CRISIS_REPLY)
+        self.assertTrue(detect_crisis("I keep thinking about suicide"))
+        self.assertFalse(detect_crisis("this traffic is killing me"))
+
+    def test_casual_chat_hint_follows_urgency(self):
+        self.assertIn("do not need to mention", companion_hint({**FACTS, "priority": 5}))
+        self.assertIn("gentle", companion_hint({**FACTS, "priority": 3}))
+        self.assertIn("urgent", companion_hint({**FACTS, "priority": 1, "recommendation": "Emergency Alert"}))
 
 
 class TestRandomScenario(unittest.TestCase):

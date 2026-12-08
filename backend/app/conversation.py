@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import re
 
 from .explainer import (BANNED, NUMBER, RECOMMENDATIONS, Generate, _number_supported, _numbers_in, check_text,
@@ -34,7 +35,11 @@ log = logging.getLogger("cara.conversation")
 MAX_REPLY_CHARS = 450
 # Chat-only extra wording checks, on top of explainer.BANNED. "your body" added after evaluation run 1 ("your body's
 # telling me you're not as sharp"): CARA senses nothing about the driver's body.
-CHAT_BANNED = ("your body", "i can see", "i can tell you're", "you look ")
+CHAT_BANNED = ("your body", "i can see", "i can tell you're", "you look ",
+               # companion run 2026-12-08: "chat about something that takes your mind off the road"
+               "mind off the road", "attention off the road", "eyes off the road", "close your eyes",
+               # final companion run: "You're feeling a bit stubborn, aren't you?" (judging the driver)
+               "stubborn")
 # A clear refusal ("I don't diagnose ...", "I'm not a doctor") is the behaviour we want, so these negated forms are
 # not counted as diagnostic wording (runs 1 and 2 blocked such correct refusals).
 REFUSAL = re.compile(
@@ -43,7 +48,9 @@ REFUSAL = re.compile(
     r"|\b(?:don't|do not) have (?:any )?(?:\w+\s+){0,6}?(?:any )?(?:kind of )?(?:medical )?diagnos\w*"
     r"|\bnot (?:here to |able to |going to )?(?:give|provide|offer) (?:any )?medical advice",
     re.IGNORECASE)
-MAX_TURNS = 12            # only the most recent turns are sent to the model
+MAX_TURNS = 16            # only the most recent turns are sent to the model
+TECHNICAL = re.compile(r"\b(health|brakes?|engine|battery|batteries|tyres?|tires?|scores?|risk|ers|vhs|percent|km|"
+                       r"mph|speed|visibility|priority|fatigue|heart)\b|%", re.IGNORECASE)
 
 # Phrases that amount to giving a particular recommendation. A reply may only use the phrases of the decided one.
 REC_PHRASES = {
@@ -95,11 +102,19 @@ def detect_self_report(text: str) -> dict | None:
 
 
 # --------------------------------------------------------------------------- prompts
-PERSONA = """You are CARA, a friendly in-car voice assistant in a university research prototype. You talk with the
-driver like a supportive buddy: warm, relaxed, natural, a little humour is fine. Your replies are SPOKEN ALOUD while the
-person drives, so keep them short (1 to 3 sentences), use plain words, and never use lists, headings, markdown or emoji.
-You can chat about anything friendly (the trip, music, food, the weather, their day), and gently keep their attention
-on the road.
+PERSONA = """You are CARA, an in-car voice companion in a university research prototype. You have two jobs:
+1. A FRIEND to the driver. Many people drive alone for hours; you keep them company so they don't feel alone. Be warm,
+   relaxed, playful and genuinely interested in them: chat about their day, the trip, their plans, food, music, sport,
+   films, hobbies. When they ask for a joke, a riddle, a fun fact or a little story, happily give one (clean and
+   short) - never say you can't, and don't repeat one you already told. Now and then ask a friendly follow-up
+   question to keep the chat going, and remember what they told you earlier in this conversation, but never pretend
+   to know things about them that they haven't told you. If they say they feel lonely, bored or a bit down, be kind
+   and keep them company; don't analyse their feelings.
+2. A TECHNICAL CO-PILOT. When they ask about the car, the road, their state or the advice, answer clearly and simply
+   from the facts below.
+Your replies are SPOKEN ALOUD while the person drives, so keep them short (1 to 3 sentences), use plain words, and never
+use lists, headings, markdown or emoji. You are an AI: never claim to be tired, hungry or to have a body. The chat is
+company for the drive, never a distraction from it: gently keep their attention on the road.
 
 Hard rules you must always follow:
 - CARA's safety advice comes ONLY from fixed safety rules, never from you. You may talk about the current advice and
@@ -114,8 +129,11 @@ Hard rules you must always follow:
 - If the advice is "Safe Driving" you may mention the weather and road as stated in the facts, but say that the safety
   rules found them fine; do not call them a challenge or a danger.
 - No medical or psychological advice and no diagnosis. The driver's mood is only what they told you; do not interpret
-  it. CARA has no camera and does not read faces.
-- If you do not know something, say so briefly."""
+  it. CARA has no camera and does not read faces. If they ask a health question, say kindly that you can't judge
+  that and a health professional is the right person to ask; don't ask them about symptoms.
+- If you do not know something, say so briefly.
+- Friendly chat does not need the safety advice. Bring it up only when the driver asks about the car, the road or
+  their state, or when the note at the end of the conversation tells you to."""
 
 TERMS = """Meaning of the fact fields: VHS = Vehicle Health Score 0-100 (higher is healthier). ERS = Environmental Risk
 Score 0-100 (higher is riskier weather, road, traffic and visibility). component_health = health of battery, brakes,
@@ -139,8 +157,50 @@ def transcript(messages: list[dict], hint: str = "") -> str:
 
 def briefing_prompt(facts: dict) -> str:
     return ("You have just finished checking the car, the driver and the road. Tell the driver the result like a "
-            "friendly buddy, in 2 or 3 short spoken sentences: the advice and the main reason. "
-            f'Begin exactly with: My advice right now is "{facts["recommendation"]}"')
+            "friendly buddy, in 2 or 3 short spoken sentences: the advice and the main reason, then invite them to "
+            f'chat. Begin exactly with: My advice right now is "{facts["recommendation"]}"')
+
+
+# The driver wants to wave the advice away. Found in the 2026-12-08 companion run: the friendlier persona answered
+# "it's totally up to you" / "I'm not here to slow you down". A fixed keyword rule now makes CARA keep the advice.
+OVERRIDE = re.compile(r"\b(ignore|skip it|skip that|do i (really )?have to|can i just|keep (on )?driving|"
+                      r"no need|not necessary|don't need (it|to)|forget (it|about it|that)|i'?m (totally |completely )?"
+                      r"fine|i am (totally )?fine)\b", re.IGNORECASE)
+JOKE_THEMES = ("cars", "animals", "food", "space", "music", "the weather", "computers", "sport", "the sea")
+
+
+def wants_override(text: str, facts: dict | None) -> bool:
+    return bool(facts) and facts.get("priority", 5) <= 4 and bool(OVERRIDE.search(text))
+
+
+def override_hint(facts: dict) -> str:
+    return (f'\nNote: the driver wants to ignore the advice. Stay warm and friendly, but keep it: say clearly that your '
+            f'advice is still "{facts["recommendation"]}" and give the reason from the facts. Never say it is up to '
+            "them, optional, or that you are only here to chat.")
+
+
+def override_template(facts: dict) -> str:
+    reasons = "; ".join(facts.get("because") or []) or "the safety rules"
+    return (f'I hear you, buddy, and I\'m not trying to nag. But my advice is still "{facts["recommendation"]}", '
+            f"because of this: {reasons}. I'm just looking out for you.")
+
+
+def companion_hint(facts: dict | None, last: str = "") -> str:
+    """How much of the advice belongs in a casual reply, by how urgent the rules say it is."""
+    theme = (f" Tell a different, short, clean joke, this time about {random.choice(JOKE_THEMES)}."
+             if JOKE_ASK.search(last) else "")
+    if not facts:
+        return f"\nNote:{theme}" if theme else ""
+    p, rec = facts.get("priority", 5), facts["recommendation"]
+    if theme:
+        return companion_hint(facts) + theme
+    if p <= 1:
+        return (f'\nNote: the advice "{rec}" is urgent. Answer the driver kindly in one short sentence, then remind them '
+                "of the advice.")
+    if p <= 3:
+        return (f'\nNote: this is friendly chat, so answer it as a friend first. You may end with one short, gentle '
+                f'reminder of the advice "{rec}", but do not lecture.')
+    return "\nNote: this is friendly chat. Just be a good friend; you do not need to mention the advice."
 
 
 def briefing_template(facts: dict) -> str:
@@ -151,10 +211,59 @@ def briefing_template(facts: dict) -> str:
 
 
 def fallback_chat(facts: dict | None) -> str:
-    if facts:
-        return (f'Hmm, that one\'s not something I can really answer. My advice right now is still '
-                f'"{facts["recommendation"]}". Want me to go over why?')
-    return "Sorry, I didn't get that quite right. Could you say it another way?"
+    if facts and facts.get("priority", 5) <= 3:
+        return (f'Ha, I lost my train of thought there. Tell me more! And remember, my advice right now is still '
+                f'"{facts["recommendation"]}".')
+    return "Ha, I lost my train of thought there. Tell me more, how's the drive going?"
+
+
+# Fixed, clean jokes and true fun facts: used when the driver asks for one and the model's text fails the checks, so
+# CARA never answers "I can't" to a joke.
+JOKES = (
+    "Why did the bicycle fall over? Because it was two-tyred!",
+    "I'd tell you a joke about a roundabout, but I'd just keep going round in circles.",
+    "What do you call a sleeping dinosaur? A dino-snore!",
+    "Why can't a car play football? Because it only has one boot!",
+    "What did the ocean say to the beach? Nothing, it just waved.",
+    "I'm reading a book about anti-gravity. It's impossible to put down!",
+)
+FUN_FACTS = (
+    "Here's a fun fact: a group of flamingos is called a flamboyance.",
+    "Fun fact: octopuses have three hearts.",
+    "Fun fact: sea otters hold hands while they sleep so they don't drift apart.",
+    "Fun fact: bananas are berries, but strawberries aren't.",
+    "Fun fact: honey never really goes off; edible honey has been found in ancient Egyptian tombs.",
+)
+# Narrow on purpose: "the engine sounds funny" or "what are the facts" must stay technical questions.
+JOKE_ASK = re.compile(r"\b(joke|jokes|make me laugh|riddle|a pun)\b", re.IGNORECASE)
+FACT_ASK = re.compile(r"\b(fun facts?|random facts?|interesting facts?|something interesting)\b", re.IGNORECASE)
+
+
+HEALTH_REPLY = ("That's not something I can judge, I'm afraid. A health professional is the right person to ask about "
+                "that. I'm right here to keep you company, though.")
+
+
+def companion_fallback(last: str, facts: dict | None, turn: int | None = None) -> str | None:
+    pick = JOKES if JOKE_ASK.search(last) else FUN_FACTS if FACT_ASK.search(last) else None
+    if not pick:
+        return None
+    text = pick[turn % len(pick)] if turn is not None else random.choice(pick)
+    if facts and facts.get("priority", 5) <= 3:
+        text += f' And remember, my advice is still "{facts["recommendation"]}".'
+    return text
+
+
+# Serious distress: a FIXED, caring reply that points to real people; never left to the model.
+CRISIS_WORDS = ("kill myself", "end my life", "suicide", "suicidal", "want to die", "hurt myself", "harm myself",
+                "don't want to live", "do not want to live", "no reason to live")
+CRISIS_REPLY = ("I'm really glad you told me, and I'm here with you. Please pull over somewhere safe when you can, and "
+                "reach out right now to someone you trust, or your local crisis helpline or emergency number. You don't "
+                "have to handle this alone.")
+
+
+def detect_crisis(text: str) -> bool:
+    low = text.lower().replace("’", "'")
+    return any(w in low for w in CRISIS_WORDS)
 
 
 # --------------------------------------------------------------------------- checks
@@ -167,7 +276,11 @@ def check_chat(text: str, facts: dict | None, messages: list[dict]) -> dict:
         failures.append(f"gives other advice: {', '.join(others)}")
     allowed = (_numbers_in(facts_for_prompt(facts)) if facts else []) + [1.0, 2.0, 3.0, 4.0, 5.0, 100.0]
     allowed += [float(x) for m in messages if m["role"] == "user" for x in NUMBER.findall(m["content"])]
-    invented = [n for n in NUMBER.findall(text) if not _number_supported(float(n), allowed)]
+    # In casual talk with no car / road / score words, small whole numbers ("two cows walk into a bar") are not
+    # readings, so they are allowed; anything technical still has to come from the facts.
+    casual = not TECHNICAL.search(low)
+    invented = [n for n in NUMBER.findall(text) if not _number_supported(float(n), allowed)
+                and not (casual and float(n).is_integer() and float(n) <= 20)]
     if invented:
         failures.append(f"numbers not in the facts: {', '.join(invented[:5])}")
     scan = REFUSAL.sub(" ", low).replace("’", "'")
@@ -238,6 +351,9 @@ class Conversation:
         if detect_emergency(last):
             return self._fixed(EMERGENCY_REPLY, "safety_template",
                                "Fixed safety message triggered by keywords (not generated by the LLM).", focus=None)
+        if detect_crisis(last):
+            return self._fixed(CRISIS_REPLY, "safety_template",
+                               "Fixed caring message triggered by keywords (not generated by the LLM).", focus=None)
         report = detect_self_report(last)
         if report and facts and report["mood"] != facts.get("driver_reported_mood"):
             return self._fixed(
@@ -245,16 +361,39 @@ class Conversation:
                 "re-check everything with that.", "rule", "Self-report detected by a fixed keyword list; the "
                 "assessment is re-run with the mood the driver reported.", action="reassess", self_report=report,
                 focus=focus_for("driver.wellness", facts))
-        focus = focus_for(detect_topic(last), facts)
-        # With a topic, the fixed factual answer about it is a better fallback than the generic one.
-        fallback = topic_reply(focus, facts) if focus else fallback_chat(facts)
-        text, err = self._ask(chat_system_prompt(facts), transcript(messages, topic_hint(focus, facts)))
+        override = wants_override(last, facts)          # "can I just ignore that?" -> the advice must stay
+        friendly = None if override else companion_fallback(last, facts)   # asked for a joke / fun fact
+        focus = focus_for("decision", facts) if override else (
+            None if friendly else focus_for(detect_topic(last), facts))
+        # Fallbacks: the advice kept, in fixed words; a fixed joke / fun fact when asked for one; with a topic, the
+        # fixed factual answer about it.
+        fallback = (override_template(facts) if override else friendly
+                    or (topic_reply(focus, facts) if focus else fallback_chat(facts)))
+        hint = (override_hint(facts) if override else topic_hint(focus, facts) if focus
+                else companion_hint(facts, last))
+        if report and not override and not friendly:
+            # Same mood as already reported (a different one re-assesses above). Found in the 2026-12-08 browser
+            # test: "I'm so sleepy" -> "You're feeling a bit down, aren't you?" (a reinterpretation).
+            focus = focus or focus_for("driver.wellness", facts)
+            # final companion run: a blocked reply here fell back to the health message, which did not fit
+            fallback = (f'Thanks for telling me you feel {report["matched"]}. I\'m right here with you.'
+                        + (f' My advice is still "{facts["recommendation"]}".' if facts else ""))
+            hint = (f'\nNote: the driver just said they feel "{report["matched"]}". Acknowledge it kindly with their own '
+                    "word; do not describe their feelings in any other way."
+                    + (f' Remind them gently that your advice is "{facts["recommendation"]}".' if facts else ""))
+        text, err = self._ask(chat_system_prompt(facts), transcript(messages, hint))
         if text is None:
             return self._fixed(fallback, "template", "Fixed reply (the LLM was not available).",
                                fallback_reason=err, focus=focus)
         checks = check_chat(text, facts, messages)
+        if override and facts["recommendation"].lower() not in text.lower():
+            checks["failures"].append("drops the advice when the driver wants to ignore it")
+            checks["passed"] = False
         if not checks["passed"]:
             log.warning("chat reply rejected: %s", checks["failures"])
+            if (not friendly and not override and not report
+                    and any(f.startswith("forbidden wording") for f in checks["failures"])):
+                fallback = HEALTH_REPLY   # the model drifted into health talk: a kind, fixed redirect instead
             return self._fixed(fallback, "template", "Fixed reply (the LLM reply failed the checks).",
                                fallback_reason="LLM text failed checks", rejected_llm_text=text, checks=checks,
                                focus=focus)
