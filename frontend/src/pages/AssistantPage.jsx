@@ -77,7 +77,32 @@ export default function AssistantPage() {
 
   const afterTurn = () => {
     const { handsFree: hf, voiceOn: v, speech: s } = live.current;
-    if (hf && v && s.canListen) listenAndSend();
+    // short pause so the microphone does not pick up the end of CARA's own voice
+    if (hf && v && s.canListen) setTimeout(listenAndSend, 350);
+  };
+
+  // "Test voice": checks speaker, voices and microphone, and reports in plain words.
+  const [check, setCheck] = useState(null);
+  const testVoice = async () => {
+    setError(null);
+    setCheck({ running: true, lines: [] });
+    const lines = await live.current.speech.diagnose();
+    setCheck({ running: true, lines, step: 'speaking' });
+    await live.current.speech.speak('Hi, this is CARA. Can you hear me? After this, say something.', true);
+    setCheck({ running: true, lines, step: 'listening' });
+    let heard = null;
+    let micError = null;
+    try {
+      heard = await live.current.speech.listen();
+    } catch (e) {
+      micError = e.message;
+    }
+    const micLine = micError
+      ? { ok: false, text: micError }
+      : heard
+        ? { ok: true, text: `Microphone works. I heard: “${heard}”` }
+        : { ok: false, text: "The microphone opened but heard nothing. Check the input device in Windows sound settings and speak after the test sentence." };
+    setCheck({ running: false, lines: [...lines, { ok: null, text: 'Did you hear the test sentence? If not: check the volume and output device, or pick a different voice below.' }, micLine] });
   };
 
   const run = async (fn) => {
@@ -248,10 +273,23 @@ export default function AssistantPage() {
                     onChange={(e) => speech.setVoiceName(e.target.value)}
                     className="w-full min-w-0 truncate rounded-lg bg-surface-container border border-surface-container-highest px-2 py-1.5 text-on-surface"
                   >
-                    {speech.voices.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+                    {speech.voices.map((v) => (
+                      <option key={v.name} value={v.name}>
+                        {v.name} {v.localService ? '(local)' : '(online)'}
+                      </option>
+                    ))}
                   </select>
                 </label>
               )}
+              <button
+                type="button"
+                onClick={testVoice}
+                disabled={busy || check?.running || speech.listening}
+                className="w-fit px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-semibold flex items-center gap-1.5 hover:bg-surface-bright disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">graphic_eq</span>
+                {check?.running ? (check.step === 'listening' ? 'Say something now…' : 'Testing…') : 'Test voice'}
+              </button>
               {speech.speaking && (
                 <button type="button" onClick={speech.stopSpeaking} className="w-fit px-3 py-1.5 rounded-lg bg-surface-container-highest text-on-surface font-semibold">
                   Stop speaking
@@ -263,6 +301,28 @@ export default function AssistantPage() {
               </p>
             </div>
           </div>
+          {(check?.lines?.length > 0 || speech.lastIssue) && (
+            <section aria-live="polite" className="rounded-2xl bg-surface-container-low border border-surface-container-high/80 p-space-md flex flex-col gap-1.5 text-xs">
+              <span className="text-sm text-on-surface font-semibold">Voice check</span>
+              {check?.lines?.map((l) => (
+                <span key={l.text} className="flex items-start gap-2">
+                  <span
+                    className={`material-symbols-outlined text-[16px] shrink-0 ${l.ok === true ? 'text-tertiary' : l.ok === false ? 'text-error' : 'text-primary'}`}
+                    aria-hidden="true"
+                  >
+                    {l.ok === true ? 'check_circle' : l.ok === false ? 'error' : 'help'}
+                  </span>
+                  <span className="text-on-surface-variant">{l.text}</span>
+                </span>
+              ))}
+              {speech.lastIssue && !check?.running && (
+                <span className="flex items-start gap-2 text-secondary">
+                  <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">info</span>
+                  {speech.lastIssue}
+                </span>
+              )}
+            </section>
+          )}
           <ScenarioPanel snapshot={snapshot} />
         </div>
       </section>
