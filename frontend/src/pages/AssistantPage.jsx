@@ -1,20 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDemoRandom, postChat } from '../api/caraApi';
+import { useEffect, useRef, useState } from 'react';
 import { useApiStatus } from '../context/ApiStatusContext';
-import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from '../context/LiveTwinContext';
+import { useCaraVoice } from '../context/CaraVoiceContext';
 import StatusTag from '../components/common/StatusTag';
 import StartScenarioButton from '../components/assistant/StartScenarioButton';
 import ScenarioPanel from '../components/assistant/ScenarioPanel';
 
-// CARA's voice-to-voice conversation screen.
-// Flow: START -> welcome -> "let me assess the situation" -> random scenario through the real models and Table II ->
-// spoken briefing -> open, friendly conversation (hands-free: CARA listens again after each reply).
+// The TEXT VIEW of CARA's voice conversation (an extra feature: the main conversation runs by voice on every screen,
+// see context/CaraVoiceContext.jsx). Same session, same transcript, same scenario as the screens.
 // The safety advice always comes from the deterministic rules; the LLM only talks about it (backend/app/conversation.py).
-
-const WELCOME = "Hey there, welcome aboard! I'm CARA, your driving buddy. Let me assess the situation.";
-const NEXT = 'Alright, a brand new scenario. Let me assess the situation.';
-const CHECKED = "Okay, I've checked the car, you and the road.";
 
 const SOURCE_NOTE = {
   llm: (m) => `Words by ${m.model}, checked. Advice from the fixed rules.`,
@@ -27,76 +21,31 @@ const SOURCE_NOTE = {
 export default function AssistantPage() {
   const api = useApiStatus();
   const online = api.status === 'online';
-  const speech = useSpeech();
   const twin = useLiveTwin();
-  const [voiceOn, setVoiceOn] = useState(true);
-  const [handsFree, setHandsFree] = useState(true);
-  const [messages, setMessages] = useState([]); // {role: 'assistant'|'user', content, source?, model?}
-  const [snapshot, setSnapshot] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const voice = useCaraVoice();
+  const { speech, messages, busy, error, voiceOn, setVoiceOn, handsFree, setHandsFree, guide, setGuide } = voice;
   const [draft, setDraft] = useState('');
   const started = messages.length > 0;
 
-  // Refs so async flows always see the latest values.
-  const live = useRef({});
-  live.current = { messages, snapshot, voiceOn, handsFree, speech };
   const endRef = useRef(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, speech.interim]);
 
-  const add = (msg) => {
-    live.current.messages = [...live.current.messages, msg];
-    setMessages(live.current.messages);
-  };
-
-  const say = async (content, meta = { source: 'script' }) => {
-    add({ role: 'assistant', content, ...meta });
-    await live.current.speech.speak(content, live.current.voiceOn);
-  };
-
-  const assess = async ({ seed, reportedMood } = {}) => {
-    const snap = await getDemoRandom({ seed, reportedMood });
-    live.current.snapshot = snap;
-    setSnapshot(snap);
-    twin.setSnapshot(snap); // the twin screens now show the scenario CARA is talking about
-    await say(CHECKED);
-    const b = await postChat({ mode: 'briefing', facts: snap.explanation_facts });
-    await say(b.reply, { source: b.source, model: b.model });
-  };
-
-  // Hands-free: after CARA speaks, listen for the driver's answer.
-  const listenAndSend = useCallback(async () => {
-    setError(null);
-    try {
-      const text = await live.current.speech.listen();
-      if (text) await send(text); // eslint-disable-line no-use-before-define
-    } catch (e) {
-      setError(e.message);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const afterTurn = () => {
-    const { handsFree: hf, voiceOn: v, speech: s } = live.current;
-    // short pause so the microphone does not pick up the end of CARA's own voice
-    if (hf && v && s.canListen) setTimeout(listenAndSend, 350);
-  };
-
   // "Test voice": checks speaker, voices and microphone, and reports in plain words.
   const [check, setCheck] = useState(null);
   const testVoice = async () => {
-    setError(null);
+    voice.interrupt(); // pause hands-free listening during the test
+    speech.stopSpeaking();
     setCheck({ running: true, lines: [] });
-    const lines = await live.current.speech.diagnose();
+    const lines = await speech.diagnose();
     setCheck({ running: true, lines, step: 'speaking' });
-    await live.current.speech.speak('Hi, this is CARA. Can you hear me? After this, say something.', true);
+    await speech.speak('Hi, this is CARA. Can you hear me? After this, say something.', true);
     setCheck({ running: true, lines, step: 'listening' });
     let heard = null;
     let micError = null;
     try {
-      heard = await live.current.speech.listen();
+      heard = await speech.listen();
     } catch (e) {
       micError = e.message;
     }
@@ -108,43 +57,10 @@ export default function AssistantPage() {
     setCheck({ running: false, lines: [...lines, { ok: null, text: 'Did you hear the test sentence? If not: check the volume and output device, or pick a different voice below.' }, micLine] });
   };
 
-  const run = async (fn) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const pressStart = () =>
-    run(async () => {
-      live.current.speech.stopListening();
-      live.current.speech.stopSpeaking();
-      await say(started ? NEXT : WELCOME);
-      await assess();
-    }).then(afterTurn);
-
-  async function send(text) {
-    const content = text.trim();
-    if (!content) return;
+  const send = (text) => {
     setDraft('');
-    add({ role: 'user', content });
-    await run(async () => {
-      const facts = live.current.snapshot?.explanation_facts ?? null;
-      const history = live.current.messages.filter((m) => m.source !== 'script' || m.role === 'user');
-      const r = await postChat({ messages: history, facts });
-      await say(r.reply, { source: r.source, model: r.model });
-      if (r.action === 'reassess' && live.current.snapshot?.scenario) {
-        // Same scenario, with the mood the driver just reported. The rules decide again.
-        await assess({ seed: live.current.snapshot.scenario.seed, reportedMood: r.self_report.mood });
-      }
-    });
-    afterTurn();
-  }
+    voice.send(text);
+  };
 
   return (
     <div className="flex flex-col w-full gap-space-xl max-w-7xl mx-auto pb-12">
@@ -156,9 +72,11 @@ export default function AssistantPage() {
         </div>
         <h1 className="text-3xl lg:text-4xl text-on-surface font-semibold tracking-tight">CARA Conversation</h1>
         <p className="text-on-surface-variant text-sm">
-          Talk to CARA like a buddy. Press START: CARA welcomes you, assesses a random test scenario with the trained models and the
-          Table II rules, and talks you through it. Ask anything, or just chat. Tell CARA how you feel (“I’m really tired”) and it
-          re-checks with your report. The safety advice always comes from the fixed rules, never from the language model.
+          This is the text view of CARA’s voice conversation. The main way to use CARA is by voice from any screen: press START on
+          the Overview, and CARA welcomes you, assesses a random test scenario with the trained models and the Table II rules, opens
+          the screen behind its advice and highlights the part. Ask “how is the engine?” and it shows you the engine. Tell CARA how
+          you feel (“I’m really tired”) and it re-checks with your report. The safety advice always comes from the fixed rules, never
+          from the language model.
         </p>
       </section>
 
@@ -215,14 +133,13 @@ export default function AssistantPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              live.current.speech.stopListening();
               send(draft);
             }}
             className="border-t border-surface-container-high/60 p-space-sm flex items-center gap-2"
           >
             <button
               type="button"
-              onClick={() => (speech.listening ? speech.stopListening() : listenAndSend())}
+              onClick={() => (speech.listening ? speech.stopListening() : voice.talk())}
               disabled={!online || busy || !speech.canListen}
               aria-pressed={speech.listening}
               aria-label={speech.listening ? 'Stop listening' : 'Talk to CARA'}
@@ -258,7 +175,7 @@ export default function AssistantPage() {
         {/* Controls + scenario */}
         <div className="xl:col-span-5 flex flex-col gap-space-lg">
           <div className="rounded-2xl bg-surface-container-low border border-surface-container-high/80 p-space-lg flex flex-col sm:flex-row items-center gap-space-lg">
-            <StartScenarioButton started={started} busy={busy} disabled={!online} onPress={pressStart} />
+            <StartScenarioButton started={voice.active} busy={twin.loading} disabled={!online} onPress={voice.start} />
             <div className="flex flex-col gap-2 text-xs text-on-surface-variant w-full min-w-0">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={voiceOn} onChange={(e) => { setVoiceOn(e.target.checked); if (!e.target.checked) speech.stopSpeaking(); }} />
@@ -268,6 +185,15 @@ export default function AssistantPage() {
                 <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} disabled={!speech.canListen} />
                 Hands-free (listen after each reply)
               </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} />
+                Open the screen CARA talks about and highlight the part (not while this page is open)
+              </label>
+              {voice.active && (
+                <button type="button" onClick={voice.stop} className="w-fit px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-semibold hover:bg-surface-bright">
+                  Stop CARA
+                </button>
+              )}
               {speech.voices.length > 0 && (
                 <label className="flex flex-col gap-1">
                   Voice
@@ -326,7 +252,7 @@ export default function AssistantPage() {
               )}
             </section>
           )}
-          <ScenarioPanel snapshot={snapshot} />
+          <ScenarioPanel snapshot={twin.snapshot} />
         </div>
       </section>
     </div>

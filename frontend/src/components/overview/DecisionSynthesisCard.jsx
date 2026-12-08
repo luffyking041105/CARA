@@ -8,7 +8,7 @@ export default function DecisionSynthesisCard({ decision, inputs, advisorySent, 
   const { components, driverState, preset } = inputs;
   const live = !!decision.live;
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#111827]/70 border border-white/10 backdrop-blur-xl p-space-lg lg:p-space-xl shadow-2xl">
+    <div data-cara-focus="decision" className="relative overflow-hidden rounded-2xl bg-[#111827]/70 border border-white/10 backdrop-blur-xl p-space-lg lg:p-space-xl shadow-2xl">
       <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-primary-container/15 blur-3xl"></div>
       <div className="pointer-events-none absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-tertiary/10 blur-3xl"></div>
       <div className="relative z-10 flex flex-col gap-space-lg">

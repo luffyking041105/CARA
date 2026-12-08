@@ -2,7 +2,7 @@ import StatusTag from '../common/StatusTag';
 
 export default function SurfaceGripCard({ current }) {
   return (
-    <div className="flex flex-col justify-between p-space-md rounded-2xl bg-surface-container-low shadow-md">
+    <div data-cara-focus="environment.road" className="flex flex-col justify-between p-space-md rounded-2xl bg-surface-container-low shadow-md">
       <div className="flex flex-col gap-space-md">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

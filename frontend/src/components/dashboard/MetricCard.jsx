@@ -1,7 +1,8 @@
 // Metric card used on the Driver Twin screen: title + chip, headline value, two detail rows.
-export default function MetricCard({ icon, iconClass, label, chip, value, unit, rows }) {
+// `focusId` (optional): data-cara-focus target(s) for CARA's voice guide highlight.
+export default function MetricCard({ icon, iconClass, label, chip, value, unit, rows, focusId }) {
   return (
-    <div className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20">
+    <div data-cara-focus={focusId} className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20">
       <div className="flex items-center justify-between max-[1399px]:flex-wrap max-[1399px]:gap-x-2 max-[1399px]:gap-y-1">
         <div className="flex items-center gap-2">
           <span className={`material-symbols-outlined text-[18px] ${iconClass}`} aria-hidden="true">{icon}</span>

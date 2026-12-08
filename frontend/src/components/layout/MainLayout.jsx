@@ -3,6 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import PrototypeNotice from './PrototypeNotice';
+import CaraVoiceDock from '../common/CaraVoiceDock';
+import CaraFocusHighlighter from '../common/CaraFocusHighlighter';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 export default function MainLayout() {
@@ -68,6 +70,8 @@ export default function MainLayout() {
           <PrototypeNotice />
         </main>
       </div>
+      <CaraVoiceDock />
+      <CaraFocusHighlighter />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { DriverStateProvider } from './context/DriverStateContext';
 import { EnvironmentStateProvider } from './context/EnvironmentStateContext';
 import { ApiStatusProvider } from './context/ApiStatusContext';
 import { LiveTwinProvider } from './context/LiveTwinContext';
+import { CaraVoiceProvider } from './context/CaraVoiceContext';
 import RecommendationsPage from './pages/RecommendationsPage';
 import AssistantPage from './pages/AssistantPage';
 import MainLayout from './components/layout/MainLayout';
@@ -22,6 +23,8 @@ export default function App() {
       <EnvironmentStateProvider>
       <LiveTwinProvider>
       <BrowserRouter>
+      {/* inside the router: CARA's voice guide opens screens while it talks */}
+      <CaraVoiceProvider>
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<Overview />} />
@@ -38,6 +41,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
+      </CaraVoiceProvider>
       </BrowserRouter>
       </LiveTwinProvider>
       </EnvironmentStateProvider>

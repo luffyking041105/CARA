@@ -19,6 +19,7 @@ const num = (x, digits = 1) => (typeof x === 'number' && Number.isFinite(x) ? x.
 function liveMetricCards(d) {
   return [
     {
+      focusId: 'driver.behaviour',
       icon: 'route',
       iconClass: 'text-primary-container',
       label: 'Driving Behaviour (recorded trip)',
@@ -31,6 +32,7 @@ function liveMetricCards(d) {
       ],
     },
     {
+      focusId: 'driver.heart',
       icon: 'ecg_heart',
       iconClass: 'text-error',
       label: 'Heart Rate',
@@ -43,6 +45,7 @@ function liveMetricCards(d) {
       ],
     },
     {
+      focusId: 'driver.wellness',
       icon: 'bedtime',
       iconClass: 'text-primary',
       label: 'Fatigue (self-reported)',
@@ -89,7 +92,7 @@ export default function DriverTwinPage() {
           ],
         },
         {
-          icon: 'ecg_heart', iconClass: 'text-error', label: 'Autonomic State', chip: data.stressChip, value: data.bpm, unit: 'BPM (Simulated)',
+          focusId: 'driver.heart', icon: 'ecg_heart', iconClass: 'text-error', label: 'Autonomic State', chip: data.stressChip, value: data.bpm, unit: 'BPM (Simulated)',
           rows: [
             { label: 'HRV (RMSSD)', value: data.hrv, valueClass: 'text-primary font-semibold' },
             { label: 'Stress Level Index', value: data.stress, valueClass: 'text-on-surface font-medium' },

@@ -35,7 +35,7 @@ export default function VehicleHeader({ resyncing, onResync, kpis = vehicleKpis,
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div data-cara-focus="vehicle.overall" className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <KpiTile key={kpi.label} {...kpi} />
         ))}

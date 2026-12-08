@@ -10,7 +10,7 @@ export default function ErsGaugeCard({ current }) {
     { label: `Visibility: ${current.visibility} km (${s.visibility.toFixed(0)})`, value: c.visibility, cls: 'text-primary' },
   ];
   return (
-    <div className="flex flex-col justify-between p-space-md rounded-2xl bg-surface-container-low shadow-md relative overflow-hidden">
+    <div data-cara-focus="environment.ers" className="flex flex-col justify-between p-space-md rounded-2xl bg-surface-container-low shadow-md relative overflow-hidden">
       <div className="flex flex-col gap-space-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

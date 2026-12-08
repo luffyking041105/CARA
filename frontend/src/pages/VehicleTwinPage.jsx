@@ -9,11 +9,24 @@ import VehicleFooter from '../components/vehicle/VehicleFooter';
 import StatusTag from '../components/common/StatusTag';
 import LiveSourceBar from '../components/common/LiveSourceBar';
 import { useLiveTwin } from '../context/LiveTwinContext';
+import { useCaraVoice } from '../context/CaraVoiceContext';
+
+const HOTSPOT_FOR = {
+  'vehicle.battery': 'hotspotBattery', 'vehicle.engine': 'hotspotPowertrain',
+  'vehicle.brakes': 'hotspotBrakes', 'vehicle.tires': 'hotspotChassis',
+};
 import { liveDiagnostics, liveHotspots, liveSubsystems, liveVehicleKpis } from '../utils/liveAdapters';
 
 export default function VehicleTwinPage() {
   const { live, loading, newScenario } = useLiveTwin();
+  const { focus } = useCaraVoice();
   const [selectedHotspot, setSelectedHotspot] = useState(null);
+
+  // When CARA talks about a component, its hotspot on the car opens too.
+  useEffect(() => {
+    const id = focus && HOTSPOT_FOR[focus.target];
+    if (id) setSelectedHotspot({ id });
+  }, [focus]);
   // Two independent actions, each with its own state:
   const [resyncing, setResyncing] = useState(false); // "Force Resync" button
   const [diagnosticRunning, setDiagnosticRunning] = useState(false); // "Run Diagnostic" button

@@ -3,7 +3,8 @@ import evHero from '../../assets/illustrations/ev-hero.svg';
 
 // `live` (optional): { vhs, ers, priority, recommendation, seed } from the backend scenario.
 // In live mode the three tiles show backend values (VHS, ERS, recommendation) instead of the speed/range samples.
-export default function VehicleHero({ live = null }) {
+// `action` (optional): a control shown next to the tiles (the START button for CARA's voice guide).
+export default function VehicleHero({ live = null, action = null }) {
   const tiles = live
     ? [
         { label: 'VHS', value: live.vhs.toFixed(1), unit: '%', cls: 'text-on-surface' },
@@ -16,7 +17,7 @@ export default function VehicleHero({ live = null }) {
         { label: 'VHS', value: BASELINE_VHS.toFixed(1), unit: '%', cls: 'text-tertiary' },
       ];
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-surface-container-low border border-white/10 shadow-2xl min-h-[380px] flex flex-col justify-between p-space-lg lg:p-space-xl">
+    <div data-cara-focus="overview" className="relative overflow-hidden rounded-2xl bg-surface-container-low border border-white/10 shadow-2xl min-h-[380px] flex flex-col justify-between p-space-lg lg:p-space-xl">
       <div className="absolute inset-0 z-0">
         <img
           alt="CARA Demo EV (illustration)"
@@ -58,6 +59,8 @@ export default function VehicleHero({ live = null }) {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-end gap-space-md">
+        {action}
         <div className="flex flex-wrap items-center gap-3 backdrop-blur-xl bg-surface-container-lowest/80 p-3 rounded-2xl border border-white/10 shadow-xl">
           {tiles.map((t, i) => (
             <div key={t.label} className={`px-5 py-2.5 flex flex-col ${i < tiles.length - 1 ? 'border-r border-white/10 pr-6' : ''}`}>
@@ -69,6 +72,7 @@ export default function VehicleHero({ live = null }) {
               </span>
             </div>
           ))}
+        </div>
         </div>
       </div>
     </div>

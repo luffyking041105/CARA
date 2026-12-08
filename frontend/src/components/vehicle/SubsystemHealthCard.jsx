@@ -1,6 +1,9 @@
-export default function SubsystemHealthCard({ icon, iconBox, title, subtitle, soh, metrics, footer }) {
+// The voice guide highlights a card by its part (data-cara-focus), mapped from the card id.
+const FOCUS = { battery: 'vehicle.battery', powertrain: 'vehicle.engine', brakes: 'vehicle.brakes', chassis: 'vehicle.tires' };
+
+export default function SubsystemHealthCard({ id, icon, iconBox, title, subtitle, soh, metrics, footer }) {
   return (
-    <div className="flex flex-col justify-between bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-6 border border-surface-container-high/40 hover:border-primary/40 transition-all shadow-lg">
+    <div data-cara-focus={FOCUS[id]} className="flex flex-col justify-between bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-6 border border-surface-container-high/40 hover:border-primary/40 transition-all shadow-lg">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between max-[1399px]:flex-wrap max-[1399px]:gap-2">
           <div className="flex items-center gap-3">

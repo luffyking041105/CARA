@@ -28,21 +28,33 @@ export function LiveTwinProvider({ children }) {
     [setDriverState],
   );
 
-  const load = useCallback(
+  // Only the NEWEST request may set the scenario: a slower, older request (e.g. the automatic first load) must never
+  // replace the scenario CARA has just started talking about.
+  const latest = useRef(0);
+  // Loads a scenario and returns it (throws on failure). The voice guide uses this so it talks about exactly what
+  // the screens show.
+  const assess = useCallback(
     async (opts = {}) => {
+      const id = ++latest.current;
       setLoading(true);
       setError(null);
       try {
-        setSnapshot(await getDemoRandom(opts));
-        setMode('backend');
+        const snap = await getDemoRandom(opts);
+        if (id === latest.current) {
+          setSnapshot(snap);
+          setMode('backend');
+        }
+        return snap;
       } catch (e) {
-        setError(e.message);
+        if (id === latest.current) setError(e.message);
+        throw e;
       } finally {
-        setLoading(false);
+        if (id === latest.current) setLoading(false);
       }
     },
     [setSnapshot],
   );
+  const load = useCallback((opts) => assess(opts).catch(() => null), [assess]);
 
   const newScenario = useCallback(() => load(), [load]);
   // Re-check the SAME scenario with the mood the driver reports (self-report; the rules decide again).
@@ -62,8 +74,8 @@ export function LiveTwinProvider({ children }) {
   const live = online && mode === 'backend' && snapshot ? snapshot : null;
 
   const value = useMemo(
-    () => ({ live, snapshot, mode, setMode, online, loading, error, newScenario, reportMood, setSnapshot }),
-    [live, snapshot, mode, online, loading, error, newScenario, reportMood, setSnapshot],
+    () => ({ live, snapshot, mode, setMode, online, loading, error, newScenario, reportMood, setSnapshot, assess }),
+    [live, snapshot, mode, online, loading, error, newScenario, reportMood, setSnapshot, assess],
   );
   return <LiveTwinContext.Provider value={value}>{children}</LiveTwinContext.Provider>;
 }

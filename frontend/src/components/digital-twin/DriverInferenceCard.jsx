@@ -2,7 +2,7 @@
 export default function DriverInferenceCard({ data: sample, live = null }) {
   const data = live ? { ...sample, ...live } : sample;
   return (
-    <div className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20 relative overflow-hidden">
+    <div data-cara-focus="driver.wellness" className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20 relative overflow-hidden">
       <div className="flex items-center justify-between">
         <span className="text-xs uppercase tracking-widest text-on-surface-variant">{live ? 'Wellness model (P of class)' : 'Driver wellness (illustrative)'}</span>
         <span className="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">favorite</span>
