@@ -1,0 +1,98 @@
+// Small client for the CARA FastAPI backend (backend/app). The browser only ever talks to this public API: no
+// database key, Supabase secret or LLM endpoint is used or stored in frontend code.
+//
+// Base URL: VITE_CARA_API_URL (see frontend/.env.example), default http://127.0.0.1:8000.
+// Every call has a timeout. A failed call throws ApiError with a plain-language message; screens then fall back to
+// the labelled frontend simulation instead of showing stale or invented values.
+
+export const API_BASE = (import.meta.env?.VITE_CARA_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+
+// The first Llama 3 call after start-up loads the model (about 50 s measured on the dev laptop), so explanations get
+// a long timeout. Everything else is fast.
+const DEFAULT_TIMEOUT_MS = 15000;
+export const EXPLAIN_TIMEOUT_MS = 120000;
+
+export class ApiError extends Error {
+  constructor(message, { status = null, offline = false } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.offline = offline;
+  }
+}
+
+function detailText(detail) {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) return detail.map((d) => d.msg ?? JSON.stringify(d)).join('; ');
+  return detail ? JSON.stringify(detail) : '';
+}
+
+export async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new DOMException('timeout', 'TimeoutError')), timeoutMs);
+  const onOuterAbort = () => ctrl.abort(signal.reason);
+  signal?.addEventListener('abort', onOuterAbort, { once: true });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    if (signal?.aborted) throw e; // the caller cancelled: not an error to show
+    const timedOut = ctrl.signal.reason?.name === 'TimeoutError';
+    throw new ApiError(
+      timedOut
+        ? `The CARA API did not answer within ${Math.round(timeoutMs / 1000)} s.`
+        : `Cannot reach the CARA API at ${API_BASE}. Is the backend running?`,
+      { offline: !timedOut },
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onOuterAbort);
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* non-JSON body */
+  }
+  if (!res.ok) {
+    throw new ApiError(`API error ${res.status}: ${detailText(data?.detail) || res.statusText}`, { status: res.status });
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- endpoints
+export const getHealth = (opts) => request('/health', { timeoutMs: 5000, ...opts });
+
+// Table II on direct inputs. `ers` must be the UNROUNDED ERS, as in utils/decisionRules.js.
+export const postDecision = ({ components, driverState, ers }, opts) =>
+  request('/decision', { method: 'POST', body: { components, driver_state: driverState, ers }, ...opts });
+
+export const getDemoOptions = (opts) => request('/demo/options', opts);
+
+// End-to-end assessment on real public records (labelled) plus self-reported driver inputs.
+export function getDemoSnapshot(params, { explain = false, store = false, ...opts } = {}) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== '' && v !== null && v !== undefined) q.set(k, String(v));
+  if (explain) q.set('explain', 'true');
+  if (store) q.set('store', 'true');
+  return request(`/demo/snapshot?${q}`, { timeoutMs: explain ? EXPLAIN_TIMEOUT_MS : 30000, ...opts });
+}
+
+export const listAssessments = (limit = 20, opts) => request(`/assessments?limit=${limit}`, opts);
+export const getAssessment = (id, opts) => request(`/assessments/${encodeURIComponent(id)}`, opts);
+
+export const explainFacts = (facts, opts) =>
+  request('/explain', { method: 'POST', body: facts, timeoutMs: EXPLAIN_TIMEOUT_MS, ...opts });
+
+// ---------------------------------------------------------------- helpers
+// Does the backend's Table II result match the browser simulation? Compares the selected priority, which is what
+// decides the recommendation. Returns null if either side is missing.
+export function decisionsAgree(frontend, backend) {
+  if (!frontend || !backend) return null;
+  return frontend.priority === backend.priority;
+}

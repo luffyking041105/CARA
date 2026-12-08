@@ -2,11 +2,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { navItems } from '../../data/navItems';
 import caraLogo from '../../assets/cara-logo-placeholder.svg';
 import avatarNeutral from '../../assets/illustrations/avatar-neutral.svg';
+import { useApiStatus } from '../../context/ApiStatusContext';
 
 // Ported from the Stitch export. Only addition: mobile/tablet off-canvas drawer (open/onClose).
 export default function Sidebar({ open = false, onClose = () => {}, inert = false }) {
   const location = useLocation();
   const currentPath = location.pathname;
+  const { status: apiStatus } = useApiStatus();
 
   return (
     <aside id="app-sidebar" inert={inert ? '' : undefined} className={`fixed left-0 top-0 h-screen w-72 bg-surface-container-lowest/90 backdrop-blur-2xl z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
@@ -60,9 +62,10 @@ export default function Sidebar({ open = false, onClose = () => {}, inert = fals
             </div>
           </div>
           <div className="flex items-center justify-between pt-2">
-            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Simulated Twins</span>
+            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Twins</span>
             <span className="flex items-center gap-1.5 text-[10px] text-tertiary">
-              <span className="h-1.5 w-1.5 rounded-full bg-tertiary" aria-hidden="true"></span>Simulation • no backend
+              <span className="h-1.5 w-1.5 rounded-full bg-tertiary" aria-hidden="true"></span>
+              {apiStatus === 'online' ? 'Backend on Recommendations' : 'Browser simulation only'}
             </span>
           </div>
         </div>

@@ -5,7 +5,8 @@
 // draft itself says the thresholds "are design choices of the prototype and have not been validated against real
 // driving". The first matching rule wins; if none matches the recommendation is Safe Driving.
 //
-// There is no backend, trained model or live telemetry behind this: the inputs are what-if values chosen on screen.
+// This runs in the browser on what-if values chosen on screen (no trained model or live telemetry). The backend has
+// its own implementation (backend/cara_core/decision_engine.py); the Decision Engine screen cross-checks the two.
 //
 // The weighted "composite" at the bottom (driver 0.40, environment 0.35, vehicle 0.25) is an ILLUSTRATIVE
 // PLACEHOLDER kept from the Stitch design. It is not calibrated, it is not part of the research methodology and it
@@ -43,7 +44,7 @@ const PRIORITY_CLASS = {
 };
 
 // Badge styling per outcome (palette colours only).
-const BADGE_CLASS = {
+export const BADGE_CLASS = {
   1: 'bg-error text-on-error',
   2: 'bg-error-container text-on-error-container',
   3: 'bg-primary-container text-on-primary-container',

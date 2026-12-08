@@ -1,6 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
 import { driverStateLabel, useDriverState } from '../../context/DriverStateContext';
 import avatarNeutral from '../../assets/illustrations/avatar-neutral.svg';
+import { useApiStatus } from '../../context/ApiStatusContext';
+
+// Live status of the CARA API. The text (not only the colour) says the state.
+function ApiStatusChip() {
+  const { status, health, error, base, recheck } = useApiStatus();
+  const llm = health?.llm;
+  const view = {
+    checking: { dot: 'bg-outline', text: 'API: checking…' },
+    online: {
+      dot: health?.status === 'ok' ? 'bg-tertiary shadow-[0_0_8px_rgba(106,247,186,0.6)]' : 'bg-secondary',
+      text: health?.status === 'ok' ? 'API connected' : 'API degraded',
+    },
+    offline: { dot: 'bg-error', text: 'API offline: simulation only' },
+  }[status];
+  const title =
+    status === 'online'
+      ? `${base} • ${health.models_loaded.length} models loaded • storage ${health.storage_configured ? 'on' : 'off'} • LLM ${
+          llm?.enabled && llm?.reachable ? llm.model : 'unavailable'
+        }. Click to re-check.`
+      : `${error ?? 'Checking'} Click to re-check.`;
+  return (
+    <button
+      type="button"
+      onClick={recheck}
+      title={title}
+      className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low whitespace-nowrap hover:bg-surface-container"
+    >
+      <span className={`h-2 w-2 rounded-full ${view.dot}`} aria-hidden="true"></span>
+      <span className="text-xs text-on-surface font-medium">{view.text}</span>
+    </button>
+  );
+}
 
 // Ported from the Stitch export. Additions: hamburger button + responsive left offset + notification panel.
 export default function Topbar({ onMenu = () => {}, menuOpen = false, menuButtonRef }) {
@@ -51,10 +83,7 @@ export default function Topbar({ onMenu = () => {}, menuOpen = false, menuButton
           <span className="hidden sm:inline text-outline text-xs">•</span>
           <span className="hidden sm:inline text-xs text-on-surface-variant whitespace-nowrap">Dual Motor AWD</span>
         </div>
-        <div className="hidden min-[1400px]:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-tertiary shadow-[0_0_8px_rgba(106,247,186,0.6)]" aria-hidden="true"></span>
-          <span className="text-xs text-on-surface font-medium">Digital Twins (Simulated)</span>
-        </div>
+        <ApiStatusChip />
         <div className="hidden 2xl:flex items-center px-3 py-1 rounded-full bg-surface-container-high/60">
           <span className="text-[11px] text-primary tracking-wider uppercase font-semibold">Demo / Research Sandbox Mode</span>
         </div>

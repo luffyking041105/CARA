@@ -9,10 +9,11 @@ export default function PrototypeNotice() {
     >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 leading-relaxed">
         <span className="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">info</span>
-        <span className="text-on-surface font-semibold">CARA v4.2 is a frontend prototype.</span>
+        <span className="text-on-surface font-semibold">CARA is an advisory research prototype.</span>
         <span>
-          No production backend, trained machine-learning model or live vehicle telemetry is connected. Values and charts are
-          illustrative unless marked otherwise, decision behaviour is simulated, and planned capabilities are not operational.
+          The Recommendations screen and the Decision Engine cross-check use the CARA API (trained models and the deterministic
+          Table II rules) when it is running. Other screens are a browser simulation with illustrative values. No live vehicle
+          telemetry is connected, and nothing here is a medical or psychological diagnosis.
         </span>
       </p>
       <details className="mt-2 group">

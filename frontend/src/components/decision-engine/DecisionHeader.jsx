@@ -1,5 +1,3 @@
-import StatusTag from '../common/StatusTag';
-
 export default function DecisionHeader() {
   return (
     <section className="flex flex-col min-[1400px]:flex-row min-[1400px]:items-end justify-between gap-space-md pb-2 border-b border-surface-container-high/60">
@@ -25,7 +23,7 @@ export default function DecisionHeader() {
             <span className="text-xs uppercase tracking-wider text-primary font-bold">SIMULATION MODE | SYNTHETIC DATA</span>
           </div>
           <span className="text-xs text-on-surface-variant font-mono">Table II priority rules (simulated)</span>
-          <StatusTag kind="planned" className="w-fit">Backend decision engine</StatusTag>
+          <span className="text-[11px] text-on-surface-variant">Cross-checked against the backend engine below when the API is connected.</span>
         </div>
       </div>
     </section>

@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { DriverStateProvider } from './context/DriverStateContext';
 import { EnvironmentStateProvider } from './context/EnvironmentStateContext';
+import { ApiStatusProvider } from './context/ApiStatusContext';
+import RecommendationsPage from './pages/RecommendationsPage';
 import MainLayout from './components/layout/MainLayout';
 import PlaceholderScreen from './components/common/PlaceholderScreen';
 import Overview from './pages/Overview';
@@ -13,6 +15,7 @@ import { placeholderPages } from './data/placeholderPages';
 
 export default function App() {
   return (
+    <ApiStatusProvider>
     <DriverStateProvider>
       <EnvironmentStateProvider>
       <BrowserRouter>
@@ -24,6 +27,7 @@ export default function App() {
             <Route path="vehicle-twin" element={<VehicleTwinPage />} />
             <Route path="decision-engine" element={<DecisionEnginePage />} />
             <Route path="env-twin" element={<EnvironmentTwinPage />} />
+            <Route path="recommendations" element={<RecommendationsPage />} />
             {placeholderPages.map((p) => (
               <Route key={p.path} path={p.path} element={<PlaceholderScreen {...p} />} />
             ))}
@@ -33,5 +37,6 @@ export default function App() {
       </BrowserRouter>
       </EnvironmentStateProvider>
     </DriverStateProvider>
+    </ApiStatusProvider>
   );
 }

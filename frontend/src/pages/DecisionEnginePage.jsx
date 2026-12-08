@@ -9,6 +9,7 @@ import ScenarioSandbox from '../components/decision-engine/ScenarioSandbox';
 import DecisionPreview from '../components/decision-engine/DecisionPreview';
 import XaiAttribution from '../components/decision-engine/XaiAttribution';
 import PriorityHierarchyRail from '../components/decision-engine/PriorityHierarchyRail';
+import BackendCheck from '../components/decision-engine/BackendCheck';
 
 // This screen keeps its OWN what-if state on purpose: it is independent of the global Driver Twin and Environment
 // Twin selections, so scenarios can be tested without changing those screens.
@@ -59,6 +60,7 @@ export default function DecisionEnginePage() {
         alertSimulated={alertSimulated}
         onSimulateAlert={simulateAlert}
       />
+      <BackendCheck components={components} driverState={driverState} ersExact={scenario.ersExact} frontendDecision={decision} />
 
       {/* Sandbox Controls */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
