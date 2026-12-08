@@ -1,8 +1,10 @@
-export default function DriverInferenceCard({ data }) {
+// `live` (optional): backend wellness-model result { score, dashoffset, desc, confidence }; replaces the sample values.
+export default function DriverInferenceCard({ data: sample, live = null }) {
+  const data = live ? { ...sample, ...live } : sample;
   return (
     <div className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20 relative overflow-hidden">
       <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-widest text-on-surface-variant">Driver wellness (illustrative)</span>
+        <span className="text-xs uppercase tracking-widest text-on-surface-variant">{live ? 'Wellness model (P of class)' : 'Driver wellness (illustrative)'}</span>
         <span className="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">favorite</span>
       </div>
       {/* In the narrow 3-column range (lg..xl) the ring and text no longer fit side by side, so they stack. */}
@@ -24,12 +26,12 @@ export default function DriverInferenceCard({ data }) {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-2xl text-on-surface font-bold leading-none">{data.score}</span>
-            <span className="text-[10px] text-on-surface-variant uppercase mt-0.5">/100</span>
+            <span className="text-[10px] text-on-surface-variant uppercase mt-0.5">{live ? '%' : '/100'}</span>
           </div>
         </div>
         <div className="flex flex-col">
           <span className="text-base text-primary font-semibold leading-tight">{data.desc}</span>
-          <span className="text-xs text-tertiary mt-1">Confidence: N/A (no model)</span>
+          <span className="text-xs text-tertiary mt-1">{live ? live.confidence : 'Confidence: N/A (no model)'}</span>
         </div>
       </div>
       <div className="text-xs text-on-surface-variant pt-2 border-t border-outline-variant/20 flex items-center justify-between">

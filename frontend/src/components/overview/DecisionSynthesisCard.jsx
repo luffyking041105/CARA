@@ -3,8 +3,10 @@ import StatusTag from '../common/StatusTag';
 
 // Summary of the simulated decision for the SHARED state (driver state + environment scenario + sample vehicle values).
 // It is computed by the same Table II simulation as the Decision Engine screen, so it can never contradict the inputs.
+// With a backend decision (decision.live) the texts say so; the inputs are then the backend scenario's values.
 export default function DecisionSynthesisCard({ decision, inputs, advisorySent, onSimulateAlert }) {
   const { components, driverState, preset } = inputs;
+  const live = !!decision.live;
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[#111827]/70 border border-white/10 backdrop-blur-xl p-space-lg lg:p-space-xl shadow-2xl">
       <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-primary-container/15 blur-3xl"></div>
@@ -18,10 +20,12 @@ export default function DecisionSynthesisCard({ decision, inputs, advisorySent, 
             <div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="text-on-surface font-bold tracking-tight text-[22px]">Priority-Based Rule Engine &amp; Multi-Twin Synthesis</h2>
-                <StatusTag kind="simulated" className="hidden sm:inline-flex" />
+                <StatusTag kind={live ? 'backend' : 'simulated'} className="hidden sm:inline-flex" />
               </div>
               <p className="text-on-surface-variant text-[13px]">
-                Maps the sample inputs to one of five recommendations using the Table II rules
+                {live
+                  ? 'The backend decision engine maps the scenario to one of five recommendations using the Table II rules'
+                  : 'Maps the sample inputs to one of five recommendations using the Table II rules'}
               </p>
             </div>
           </div>
@@ -35,7 +39,7 @@ export default function DecisionSynthesisCard({ decision, inputs, advisorySent, 
         <div className="flex flex-col min-[1400px]:flex-row gap-space-lg justify-between items-start min-[1400px]:items-center">
           <div className="flex flex-col gap-3 max-w-3xl">
             <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span> Simulated recommendation
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span> {live ? 'Backend recommendation (advisory)' : 'Simulated recommendation'}
             </div>
             <h3 className="text-2xl lg:text-3xl text-on-surface font-semibold tracking-tight leading-tight">{decision.titleText}</h3>
             <div className="flex flex-col gap-2 pt-1 text-[13px] text-on-surface-variant">
@@ -43,22 +47,22 @@ export default function DecisionSynthesisCard({ decision, inputs, advisorySent, 
                 <div className="p-2.5 rounded-lg bg-surface-container-low/70 border border-white/5 flex flex-col gap-0.5">
                   <span className="uppercase tracking-wider text-primary font-semibold text-[11px]">Vehicle Factor</span>
                   <span className="text-on-surface font-medium text-[12px]">
-                    VHS {decision.vhs} (brakes {components.brakes}, engine {components.engine}; sample values)
+                    VHS {decision.vhs} (brakes {components.brakes}, engine {components.engine}; {live ? 'model outputs' : 'sample values'})
                   </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-surface-container-low/70 border border-white/5 flex flex-col gap-0.5">
                   <span className="uppercase tracking-wider text-tertiary font-semibold text-[11px]">Driver Factor</span>
-                  <span className="text-on-surface font-medium text-[12px]">Driver state: {driverState} (selected manually)</span>
+                  <span className="text-on-surface font-medium text-[12px]">Driver state: {driverState} ({live ? 'self-reported, plus wellness model' : 'selected manually'})</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-surface-container-low/70 border border-white/5 flex flex-col gap-0.5">
                   <span className="uppercase tracking-wider text-secondary font-semibold text-[11px]">Environmental Factor</span>
                   <span className="text-on-surface font-medium text-[12px]">
-                    ERS {preset.ers} ({preset.inputs.weatherCategory}, {preset.inputs.roadCategory} road; prototype mapping of a sample scenario)
+                    ERS {preset.ers} ({preset.inputs.weatherCategory}, {preset.inputs.roadCategory} road; {live ? 'simulated scenario inputs' : 'prototype mapping of a sample scenario'})
                   </span>
                 </div>
               </div>
               <p className="text-on-surface text-[14px] leading-relaxed pt-1">
-                <strong className="text-primary font-semibold">Simulated result:</strong> {decision.descText}
+                <strong className="text-primary font-semibold">{live ? 'Backend result:' : 'Simulated result:'}</strong> {decision.descText}
               </p>
             </div>
             <div className="flex items-start gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low/70 border border-white/5 w-fit max-w-full">

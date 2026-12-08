@@ -1,7 +1,20 @@
 import { BASELINE_VHS } from '../../data/vehicleHealth';
 import evHero from '../../assets/illustrations/ev-hero.svg';
 
-export default function VehicleHero() {
+// `live` (optional): { vhs, ers, priority, recommendation, seed } from the backend scenario.
+// In live mode the three tiles show backend values (VHS, ERS, recommendation) instead of the speed/range samples.
+export default function VehicleHero({ live = null }) {
+  const tiles = live
+    ? [
+        { label: 'VHS', value: live.vhs.toFixed(1), unit: '%', cls: 'text-on-surface' },
+        { label: 'ERS', value: live.ers.toFixed(1), unit: '/100', cls: 'text-primary-container' },
+        { label: 'Advice', value: `P${live.priority}`, unit: live.recommendation, cls: live.priority <= 3 ? 'text-error' : 'text-tertiary' },
+      ]
+    : [
+        { label: 'Speed', value: '84', unit: 'km/h', cls: 'text-on-surface' },
+        { label: 'Range', value: '442', unit: 'km', cls: 'text-primary-container' },
+        { label: 'VHS', value: BASELINE_VHS.toFixed(1), unit: '%', cls: 'text-tertiary' },
+      ];
   return (
     <div className="relative overflow-hidden rounded-2xl bg-surface-container-low border border-white/10 shadow-2xl min-h-[380px] flex flex-col justify-between p-space-lg lg:p-space-xl">
       <div className="absolute inset-0 z-0">
@@ -18,15 +31,15 @@ export default function VehicleHero() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest/80 border border-white/10 backdrop-blur-md text-primary text-xs uppercase tracking-widest">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true"></span>
-            PROTOTYPE • SIMULATED DATA
+            {live ? 'PROTOTYPE • TRAINED MODELS' : 'PROTOTYPE • SIMULATED DATA'}
           </span>
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest/60 border border-white/10 backdrop-blur-md text-on-surface-variant text-xs">
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">info</span> Static sample values
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">info</span> {live ? `Random test scenario • seed ${live.seed ?? '–'}` : 'Static sample values'}
           </span>
         </div>
         <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/70 border border-white/10 backdrop-blur-md">
           <span className="h-2 w-2 rounded-full bg-primary-container shadow-[0_0_8px_rgba(0,212,255,0.8)]" aria-hidden="true"></span>
-          <span className="text-primary font-semibold tracking-wider uppercase text-[12px]">SIMULATION MODE | SYNTHETIC DATA</span>
+          <span className="text-primary font-semibold tracking-wider uppercase text-[12px]">{live ? 'BACKEND | MODEL OUTPUTS' : 'SIMULATION MODE | SYNTHETIC DATA'}</span>
         </div>
       </div>
 
@@ -39,23 +52,23 @@ export default function VehicleHero() {
           </div>
           <h1 className="text-3xl lg:text-5xl text-on-surface font-bold tracking-tight">CARA Demo EV</h1>
           <p className="text-on-surface-variant max-w-xl text-[15px]">
-            Illustrative sample values for a simulated vehicle, driver and environment twin. No live stream, trained model or backend is connected.
+            {live
+              ? 'A random test scenario assessed by the CARA backend: component health from the trained models on real-dataset records, simulated driver self-report and environment inputs, and the deterministic Table II decision. Not a live vehicle.'
+              : 'Illustrative sample values for a simulated vehicle, driver and environment twin. No live stream, trained model or backend is connected.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 backdrop-blur-xl bg-surface-container-lowest/80 p-3 rounded-2xl border border-white/10 shadow-xl">
-          <div className="px-5 py-2.5 flex flex-col border-r border-white/10 pr-6">
-            <span className="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold">Speed</span>
-            <span className="text-2xl lg:text-3xl text-on-surface font-bold tracking-tight mt-0.5">84 <span className="text-xs text-on-surface-variant font-normal">km/h</span></span>
-          </div>
-          <div className="px-5 py-2.5 flex flex-col border-r border-white/10 pr-6">
-            <span className="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold">Range</span>
-            <span className="text-2xl lg:text-3xl text-primary-container font-bold tracking-tight mt-0.5">442 <span className="text-xs text-on-surface-variant font-normal">km</span></span>
-          </div>
-          <div className="px-5 py-2.5 flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold">VHS</span>
-            <span className="text-2xl lg:text-3xl text-tertiary font-bold tracking-tight mt-0.5">{BASELINE_VHS.toFixed(1)}<span className="text-xs text-on-surface-variant font-normal">%</span></span>
-          </div>
+          {tiles.map((t, i) => (
+            <div key={t.label} className={`px-5 py-2.5 flex flex-col ${i < tiles.length - 1 ? 'border-r border-white/10 pr-6' : ''}`}>
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold">{t.label}</span>
+              <span className={`text-2xl lg:text-3xl ${t.cls} font-bold tracking-tight mt-0.5`}>
+                {t.value}
+                {t.unit === '%' ? '' : ' '}
+                <span className="text-xs text-on-surface-variant font-normal">{t.unit}</span>
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

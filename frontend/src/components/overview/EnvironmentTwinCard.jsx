@@ -48,11 +48,13 @@ export default function EnvironmentTwinCard({ preset }) {
       </div>
 
       <p className="pt-space-sm text-[11px] text-on-surface-variant leading-snug">
-        Formula inputs: {preset.inputs.weatherCategory} + {preset.inputs.roadCategory} road (prototype mapping, not a paper category).
+        {preset.live
+          ? `Backend ERS from the scenario's simulated inputs: ${preset.inputs.weatherCategory} + ${preset.inputs.roadCategory} road. Temperature and friction are illustrative.`
+          : `Formula inputs: ${preset.inputs.weatherCategory} + ${preset.inputs.roadCategory} road (prototype mapping, not a paper category).`}
       </p>
       <div className="pt-space-md border-t border-white/5 flex items-center justify-between max-[1399px]:gap-3">
         <span className="text-xs text-on-surface-variant flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">science</span> Illustrative sample data
+          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{preset.live ? 'dns' : 'science'}</span> {preset.live ? 'Backend ERS • simulated inputs' : 'Illustrative sample data'}
         </span>
         <Link to="/env-twin" className="inline-flex items-center gap-1 py-2 -my-2 max-[1399px]:shrink-0 max-[1399px]:whitespace-nowrap text-xs text-primary hover:text-primary-fixed transition-colors font-medium group-hover:translate-x-1 duration-200">
           Inspect Environment Twin <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>

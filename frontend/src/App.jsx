@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { DriverStateProvider } from './context/DriverStateContext';
 import { EnvironmentStateProvider } from './context/EnvironmentStateContext';
 import { ApiStatusProvider } from './context/ApiStatusContext';
+import { LiveTwinProvider } from './context/LiveTwinContext';
 import RecommendationsPage from './pages/RecommendationsPage';
 import AssistantPage from './pages/AssistantPage';
 import MainLayout from './components/layout/MainLayout';
@@ -19,6 +20,7 @@ export default function App() {
     <ApiStatusProvider>
     <DriverStateProvider>
       <EnvironmentStateProvider>
+      <LiveTwinProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>
@@ -37,6 +39,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      </LiveTwinProvider>
       </EnvironmentStateProvider>
     </DriverStateProvider>
     </ApiStatusProvider>

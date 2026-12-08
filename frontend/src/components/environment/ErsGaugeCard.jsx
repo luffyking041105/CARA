@@ -17,7 +17,7 @@ export default function ErsGaugeCard({ current }) {
             <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">speed</span>
             <span className="text-xs text-on-surface font-semibold tracking-wide uppercase">Environmental Risk (ERS)</span>
           </div>
-          <StatusTag kind="illustrative" />
+          {current.live ? <StatusTag kind="backend">Eq. 2</StatusTag> : <StatusTag kind="illustrative" />}
         </div>
 
         <div className="relative flex items-center justify-center my-2">
@@ -59,11 +59,14 @@ export default function ErsGaugeCard({ current }) {
           </div>
         ))}
         <p className="text-[10px] text-on-surface-variant leading-snug pt-1">
-          ERS = 0.30·W + 0.25·T + 0.25·R + 0.20·V = {current.ers}. Formula and scores from the research draft, which calls the weights design choices; the inputs are samples.
+          ERS = 0.30·W + 0.25·T + 0.25·R + 0.20·V = {current.ers}. Formula and scores from the research draft, which calls the weights design choices;{' '}
+          {current.live ? 'computed by the backend from the simulated scenario inputs.' : 'the inputs are samples.'}
         </p>
-        <p className="text-[10px] text-on-surface-variant leading-snug" data-testid="ers-mapping-note">
-          Scenario &ldquo;{current.summary}&rdquo; is passed to the formula as {current.inputs.weatherCategory} weather on a {current.inputs.roadCategory} road. {MAPPING_DISCLOSURE}
-        </p>
+        {!current.live && (
+          <p className="text-[10px] text-on-surface-variant leading-snug" data-testid="ers-mapping-note">
+            Scenario &ldquo;{current.summary}&rdquo; is passed to the formula as {current.inputs.weatherCategory} weather on a {current.inputs.roadCategory} road. {MAPPING_DISCLOSURE}
+          </p>
+        )}
       </div>
     </div>
   );

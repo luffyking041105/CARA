@@ -141,6 +141,8 @@ class DriverTwin:
         return {"alert": alert, "model": name, "data_label": DATA_LABELS[name], "wellness_class": cls, "argmax_class": argmax,
                 "probabilities": dict(zip(classes, map(float, proba))), "high_risk_threshold": tau,
                 "high_risk_by_threshold": cls == "high_risk" and argmax != "high_risk",
+                # the exact feature row the model saw (shown on the Driver Twin screen)
+                "inputs": {k: (None if pd.isna(v) else float(v)) for k, v in X.iloc[0].items()},
                 "disclaimer": "Simulation-trained wellness estimate; not a medical or psychological diagnosis."}
 
     def assess(self, obs: DriverObservation) -> dict:

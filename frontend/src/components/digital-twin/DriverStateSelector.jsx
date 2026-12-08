@@ -1,6 +1,6 @@
 import { driverStatesData } from '../../data/driverStates';
 
-export default function DriverStateSelector({ selectedKey, onSelect }) {
+export default function DriverStateSelector({ selectedKey, onSelect, live = false, busy = false }) {
   return (
     <div className="w-full bg-surface-container-low rounded-2xl p-space-md md:p-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-md shadow-md border border-outline-variant/30">
       <div className="flex items-center gap-space-sm">
@@ -8,8 +8,16 @@ export default function DriverStateSelector({ selectedKey, onSelect }) {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-xs uppercase tracking-wider text-on-surface font-semibold">Driver state, selected manually (Normal, Happy, Tired, Angry, Stressed)</span>
-          <span className="text-xs text-on-surface-variant">Choose a state to see the simulated twin response. No driver is being monitored.</span>
+          <span className="text-xs uppercase tracking-wider text-on-surface font-semibold">
+            {live ? 'Self-reported mood (Normal, Happy, Tired, Angry, Stressed)' : 'Driver state, selected manually (Normal, Happy, Tired, Angry, Stressed)'}
+          </span>
+          <span className="text-xs text-on-surface-variant">
+            {live
+              ? busy
+                ? 'Re-assessing the scenario with the reported mood…'
+                : 'Choose how the driver says they feel: the backend re-assesses the same scenario with it. No driver is being monitored.'
+              : 'Choose a state to see the simulated twin response. No driver is being monitored.'}
+          </span>
         </div>
       </div>
       <div role="group" aria-label="Driver state (manual selection)" className="flex flex-wrap items-center gap-2">
@@ -17,6 +25,7 @@ export default function DriverStateSelector({ selectedKey, onSelect }) {
           <button
             key={st}
             onClick={() => onSelect(st)}
+            disabled={busy}
             aria-pressed={selectedKey === st}
             className={`px-4 py-2 rounded-full text-xs font-semibold transition-all capitalize ${
               selectedKey === st

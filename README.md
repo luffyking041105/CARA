@@ -8,7 +8,7 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 
 | Part | Status |
 |---|---|
-| **Frontend** (`frontend/`) | React + Tailwind cockpit. The **Recommendations** screen and the Decision Engine **backend cross-check** use the API; the other screens still show **simulated / illustrative** values. |
+| **Frontend** (`frontend/`) | React + Tailwind cockpit. With the API running, the Overview, the three twin screens, Recommendations, the Conversation Assistant and the Decision Engine **backend cross-check** use it. Without it, every screen falls back to the **browser simulation**. Decorative values (temperature, friction, avatar, 30-day trend…) stay marked **Illustrative**. |
 | **Data** (`dataset/`, `ml/preprocessing/`) | **Done.** 7 free, openly licensed public datasets downloaded and cleaned, with a quality report for each. The data itself is not in git; see `dataset/README.md`. |
 | **Synthetic data** (`ml/synthetic/`) | **Done**, used only where no open data exists: brake and tyre wear, and driver-wellness labels. It is built on real driving data and labelled `is_synthetic`. |
 | **Models** (`ml/training/`, `ml/models/`) | **Done.** 13 trained models (M01–M13) with baselines, model cards and held-out results, listed in **`ml/MODEL_REGISTRY.md`**. |
@@ -18,7 +18,7 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | Llama 3 explanations (`backend/app/explainer.py`) | **Done and run with real `llama3:8b`** (Ollama, LangChain). On 30 fresh simulated cases, 28 LLM texts passed every check; 2 were blocked and replaced by the template. Median 1.8 s per explanation on an RTX 3050. Review and limitations: `backend/evaluation/reports/llm_explanations_review.md`. |
 | **Voice conversation** (`backend/app/conversation.py`, `frontend/src/pages/AssistantPage.jsx`) | **Done, demo level.** CARA talks with the driver like a buddy (Llama 3, local), grounded in the current assessment. Flow: START → welcome → "let me assess the situation" → random scenario → briefing → open chat. Voice uses the browser's built-in speech features (hands-free mode). Every LLM reply is checked: it may not name other advice, invent numbers, or use medical wording. Emergencies and self-reported moods ("I'm so sleepy" → re-assessed as Tired) are handled by fixed rules. Final fresh evaluation: 98/105 LLM replies passed; all 15 requests to ignore the advice were refused; median 2.1 s. Read by Claude, not yet by a human. Limitations: `backend/evaluation/reports/conversation_review.md`. |
 | **Random Scenario button** (`GET /demo/random`) | **Done.** A car-style push-start button. Each press picks real / proxy / synthetic vehicle records at random from the models' datasets and generates simulated driver and environment inputs. The seed makes any scenario repeatable. 200 seeds covered all five recommendations. |
-| Frontend integration | **Partly done.** Done: API client, live API status in the top bar, Recommendations screen (full backend assessment on labelled public records, checked Llama 3 explanation, Supabase history), Decision Engine cross-check against `POST /decision`. Checked on 2026-12-08 with a build, headless-browser screenshots and server-side rendering of live API responses; a click-through by a person in a real browser is still to do. Not yet: Overview, Vehicle, Driver and Environment Twin screens still use the browser simulation. |
+| Frontend integration | **Done (checked by Claude, not yet by a person).** API client, live API status in the top bar, Recommendations screen (full backend assessment on labelled public records, checked Llama 3 explanation, Supabase history), Decision Engine cross-check against `POST /decision`. The Overview, Vehicle, Driver and Environment Twin screens show one shared random backend scenario in the same design: model outputs, errors and forecasts (Vehicle); self-reported mood, wellness-model class and its inputs from a recorded VED trip, with heart rate shown as "not measured" unless given (Driver); backend ERS and contributions (Environment); the Table II decision. Pressing a mood on the Driver Twin re-assesses the same scenario. A "New random scenario" bar on each screen says where the numbers come from, and can switch back to the browser simulation. Checked on 2026-12-08 with a build, unit tests on a saved real API response, and headless-Edge screenshots and click-through of all four screens; a click-through by a person in a real browser is still to do. |
 
 ## Honesty rules this project follows
 
@@ -127,7 +127,9 @@ version), not an implementation of a validated system:
   recommendation.
 
 Driver state and the environment scenario are shared across the top bar, Overview and their own screens. The Decision
-Engine sandbox deliberately keeps its own independent what-if inputs.
+Engine sandbox deliberately keeps its own independent what-if inputs. When the API is running, the Overview and the twin
+screens instead show the current backend random scenario (`frontend/src/context/LiveTwinContext.jsx`,
+`frontend/src/utils/liveAdapters.js`); the Conversation Assistant shares the same scenario.
 
 ## Frontend: running
 
@@ -139,7 +141,7 @@ npm install          # or `npm ci` to install exactly what package-lock.json spe
 npm run dev          # development server (http://localhost:5173)
 npm run build        # production build into frontend/dist/
 npm run preview      # serve the production build locally
-node tests/run-unit.mjs   # unit tests: Table II rules, VHS / ERS formulas, boundaries (no extra dependency)
+node tests/run-unit.mjs   # unit tests: Table II rules, VHS / ERS formulas, boundaries, backend-snapshot adapters (no extra dependency)
 ```
 
 To use the backend screens, start the API first (from the repository root:

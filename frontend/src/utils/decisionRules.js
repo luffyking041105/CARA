@@ -35,7 +35,7 @@ export const RULE_TEXT = {
 
 export const PRIORITY_NAMES = { 1: 'Emergency Alert', 2: 'Take Rest', 3: 'Slow Down', 4: 'Vehicle Service', 5: 'Safe Driving' };
 
-const PRIORITY_CLASS = {
+export const PRIORITY_CLASS = {
   1: 'bg-error text-on-error',
   2: 'bg-surface-container-highest text-error font-semibold',
   3: 'bg-surface-container-highest text-primary font-semibold',

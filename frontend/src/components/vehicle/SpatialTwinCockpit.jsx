@@ -1,18 +1,22 @@
-import { hotspots } from '../../data/vehicleData';
+import { hotspots as sampleHotspots } from '../../data/vehicleData';
 import evHero from '../../assets/illustrations/ev-hero.svg';
 
-export default function SpatialTwinCockpit({ selectedHotspot, onSelect }) {
+// `hotspots` (optional): backend values; default = illustrative samples.
+export default function SpatialTwinCockpit({ selectedHotspot: picked, onSelect, hotspots = sampleHotspots }) {
+  const live = hotspots !== sampleHotspots;
+  // look the selection up by id, so its text follows a new scenario
+  const selectedHotspot = picked ? hotspots.find((h) => h.id === picked.id) ?? null : null;
   return (
     <section className="relative w-full rounded-3xl overflow-hidden bg-surface-container-lowest/80 border border-surface-container-high/60 backdrop-blur-2xl p-6 lg:p-10 mb-8 shadow-2xl">
       <div className="flex flex-wrap items-center justify-between gap-2 z-10 relative mb-4">
         <div className="flex items-center gap-2">
           <span className="text-lg text-on-surface font-semibold">Spatial Digital Twin Cockpit</span>
           <span className="px-2.5 py-0.5 rounded-full bg-primary-container/20 text-primary text-xs tracking-wide font-medium">
-            Illustrative Nodes
+            {live ? 'Model outputs on illustrative car' : 'Illustrative Nodes'}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary"></span>Interactive hotspots (sample)</span>
+          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary"></span>Interactive hotspots {live ? '(backend values)' : '(sample)'}</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-tertiary"></span>Nominal State</span>
         </div>
       </div>
@@ -52,7 +56,7 @@ export default function SpatialTwinCockpit({ selectedHotspot, onSelect }) {
             <span className="material-symbols-outlined text-primary text-[24px]" aria-hidden="true">info</span>
             <div>
               <h4 className="text-sm font-bold text-on-surface">{selectedHotspot.label}</h4>
-              <p className="text-xs text-primary font-mono">{selectedHotspot.status} (illustrative)</p>
+              <p className="text-xs text-primary font-mono">{selectedHotspot.status} {live ? '(model output)' : '(illustrative)'}</p>
             </div>
           </div>
           <button

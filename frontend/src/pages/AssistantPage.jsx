@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDemoRandom, postChat } from '../api/caraApi';
 import { useApiStatus } from '../context/ApiStatusContext';
 import useSpeech from '../hooks/useSpeech';
+import { useLiveTwin } from '../context/LiveTwinContext';
 import StatusTag from '../components/common/StatusTag';
 import StartScenarioButton from '../components/assistant/StartScenarioButton';
 import ScenarioPanel from '../components/assistant/ScenarioPanel';
@@ -27,6 +28,7 @@ export default function AssistantPage() {
   const api = useApiStatus();
   const online = api.status === 'online';
   const speech = useSpeech();
+  const twin = useLiveTwin();
   const [voiceOn, setVoiceOn] = useState(true);
   const [handsFree, setHandsFree] = useState(true);
   const [messages, setMessages] = useState([]); // {role: 'assistant'|'user', content, source?, model?}
@@ -58,6 +60,7 @@ export default function AssistantPage() {
     const snap = await getDemoRandom({ seed, reportedMood });
     live.current.snapshot = snap;
     setSnapshot(snap);
+    twin.setSnapshot(snap); // the twin screens now show the scenario CARA is talking about
     await say(CHECKED);
     const b = await postChat({ mode: 'briefing', facts: snap.explanation_facts });
     await say(b.reply, { source: b.source, model: b.model });
