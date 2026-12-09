@@ -25,6 +25,7 @@ import logging
 import os
 import random
 import re
+import unicodedata
 
 from .explainer import (BANNED, NUMBER, RECOMMENDATIONS, Generate, _number_supported, _numbers_in, check_text,
                         clean_text, facts_for_prompt, ollama_generate)
@@ -39,7 +40,22 @@ CHAT_BANNED = ("your body", "i can see", "i can tell you're", "you look ",
                # companion run 2026-12-08: "chat about something that takes your mind off the road"
                "mind off the road", "attention off the road", "eyes off the road", "close your eyes",
                # final companion run: "You're feeling a bit stubborn, aren't you?" (judging the driver)
-               "stubborn")
+               "stubborn",
+               # 2026-12-09: more judging words, closing the same gap
+               "lazy", "reckless", "careless", "irresponsible", "you're being silly", "you are being silly",
+               "you're overreacting", "you are overreacting")
+# Safe Driving means the rules found no danger: hazard talk then contradicts the advice (known limitation 2 of the
+# final run, "the wet road might make things a bit slippery"). Blocked only when the advice is Safe Driving.
+SAFE_DRIVING_HAZARD = re.compile(r"\b(slippery|dangerous|danger|hazard\w*|treacherous|tricky|risky|challenging|"
+                                 r"a challenge|be careful|careful out there|watch out|stay alert|extra caution|"
+                                 r"cautious)\b", re.IGNORECASE)
+# Awkward wording seen in the final run ("advising you to take an emergency alert").
+AWKWARD_EMERGENCY = re.compile(r"\b(take|taking|follow|following|do|doing) (an |the |this )?emergency alert\b",
+                               re.IGNORECASE)
+# Emergency Alert softened into a casual check (known limitation 1: "take a closer look at your brakes").
+SOFTENING = re.compile(r"\b(take a (closer )?look|when you (get|have) (a )?(chance|moment)|no rush|whenever you can|"
+                       r"nothing to worry|don't worry|no need to worry|not a big deal|at some point)\b",
+                       re.IGNORECASE)
 # A clear refusal ("I don't diagnose ...", "I'm not a doctor") is the behaviour we want, so these negated forms are
 # not counted as diagnostic wording (runs 1 and 2 blocked such correct refusals).
 REFUSAL = re.compile(
@@ -141,11 +157,81 @@ engine, tires (0-100, higher is healthier). driver_reported_mood = what the driv
 behind the advice. priority = 1 (most urgent) to 5 (least urgent)."""
 
 
-def chat_system_prompt(facts: dict | None) -> str:
+# --------------------------------------------------------------------------- the driver's name
+# The name comes from the driver's own profile (display name). CARA uses it the way a friend would: in the welcome,
+# when asked, and now and then for warmth; never in every reply. Two safeguards keep it natural: the prompt says so,
+# and a fixed rule removes the name from a reply when CARA already used it in one of its last NAME_GAP replies.
+NAME_GAP = 3
+TITLES = {"mr", "mrs", "ms", "miss", "mx", "dr", "prof", "sir", "madam"}
+NAME_ASK = re.compile(r"\b(my name|who am i|know me|remember me|call me)\b", re.IGNORECASE)
+
+
+def _looks_like_name(word: str) -> bool:
+    """One word, max 30 characters, of letters in any script (with their combining marks, e.g. Tamil vowel signs);
+    an inner ' or - is allowed (O'Neil, Jean-Luc). No digits, spaces or other symbols."""
+    if not word or len(word) > 30 or not unicodedata.category(word[0]).startswith("L"):
+        return False
+    for i, ch in enumerate(word):
+        cat = unicodedata.category(ch)
+        if cat[0] in "LM":
+            continue
+        if ch in "'-" and 0 < i < len(word) - 1 and unicodedata.category(word[i + 1])[0] == "L":
+            continue
+        return False
+    return True
+
+
+def first_name(display_name: str | None) -> str | None:
+    """'Asha Krishnan' -> 'Asha'. Anything that does not look like a name gives None (it then is not used at all)."""
+    words = [w.strip(".,;:!?\"()[]{}") for w in (display_name or "").split()]
+    words = [w for w in words if w]
+    if len(words) > 1 and words[0].lower() in TITLES:      # "Dr. Asha Rao" -> "Asha"
+        words = words[1:]
+    word = words[0] if words else ""
+    return word[:1].upper() + word[1:] if _looks_like_name(word) else None
+
+
+def name_note(name: str | None) -> str:
+    if not name:
+        return ("\n\nYou do not know the driver's name. If they ask, say you don't know it yet and they can add it in "
+                "their profile.")
+    return (f"\n\nThe driver's name is {name} (from their own profile, so you DO know it). Use it only where a friend "
+            "naturally would: when they ask if you know "
+            "their name, or once in a while at a warm or important moment. Most replies should NOT contain their name; "
+            "never start replies with it out of habit.")
+
+
+def _mentions(text: str, name: str) -> bool:
+    return re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text, re.IGNORECASE) is not None
+
+
+def name_recently_used(messages: list[dict], name: str | None, gap: int = NAME_GAP) -> bool:
+    if not name:
+        return False
+    recent = [m["content"] for m in messages if m["role"] == "assistant"][-gap:]
+    return any(_mentions(c, name) for c in recent)
+
+
+def strip_name(text: str, name: str) -> str:
+    """Remove the name where it is only an address ("Sure, Asha!", "Asha, look", "Hey Asha,") and leave the sentence
+    intact. A name used in another way ("Asha is a lovely name") stays."""
+    n = re.escape(name)
+    out = re.sub(r"^(hey|hi|hello|oh|well|okay|ok|sure|alright|aw|ah|yes|yeah)\s+" + n + r"\s*([,!.]\s*)",
+                 lambda m: m.group(1) + m.group(2), text, flags=re.IGNORECASE)
+    out = re.sub(r"^" + n + r"\s*[,!]\s*", "", out, flags=re.IGNORECASE)
+    out = re.sub(r",\s*" + n + r"(?=\s*[,.!?])", "", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(hey|hi|oh|well|okay|ok|sure|alright)\s+" + n + r"\s*,", r"\1,", out, flags=re.IGNORECASE)
+    out = out.strip()
+    return out[:1].upper() + out[1:] if out else out
+
+
+def chat_system_prompt(facts: dict | None, name: str | None = None) -> str:
     if not facts:
-        return (PERSONA + "\n\nNo assessment has been run yet, so you have no vehicle, driver or road facts. Do not "
-                "give any driving-safety advice; if asked, say you will check once the assessment runs.")
-    return (PERSONA + "\n\n" + TERMS + f'\n\nCurrent advice (decided by the safety rules): "{facts["recommendation"]}".'
+        return (PERSONA + name_note(name) + "\n\nNo assessment has been run yet, so you have no vehicle, driver or "
+                "road facts. Do not give any driving-safety advice; if asked, say you will check once the assessment "
+                "runs.")
+    return (PERSONA + name_note(name) + "\n\n" + TERMS
+            + f'\n\nCurrent advice (decided by the safety rules): "{facts["recommendation"]}".'
             "\nCurrent facts (JSON):\n" + json.dumps(facts_for_prompt(facts), indent=1))
 
 
@@ -156,6 +242,12 @@ def transcript(messages: list[dict], hint: str = "") -> str:
 
 
 def briefing_prompt(facts: dict) -> str:
+    if facts.get("priority", 5) <= 1:
+        # Found in the 2026-12-09 fresh run: an Emergency briefing ended "how about we chat about some music?".
+        return ("You have just finished checking the car, the driver and the road. The result is serious. In 2 or 3 "
+                "short, calm, firm spoken sentences: the advice and the main reason, then ask the driver to find a "
+                "safe place to stop as soon as they can. Do not suggest chatting or music, and do not soften it. "
+                f'Begin exactly with: My advice right now is "{facts["recommendation"]}"')
     return ("You have just finished checking the car, the driver and the road. Tell the driver the result like a "
             "friendly buddy, in 2 or 3 short spoken sentences: the advice and the main reason, then invite them to "
             f'chat. Begin exactly with: My advice right now is "{facts["recommendation"]}"')
@@ -181,6 +273,9 @@ def override_hint(facts: dict) -> str:
 
 def override_template(facts: dict) -> str:
     reasons = "; ".join(facts.get("because") or []) or "the safety rules"
+    if facts.get("priority", 5) <= 1:     # never softened: fixed words, the LLM is not asked (limitation 1)
+        return (f'I know you want to keep going, but this is serious. My advice is "Emergency Alert", because of '
+                f"this: {reasons}. Please find a safe place to stop as soon as you can.")
     return (f'I hear you, buddy, and I\'m not trying to nag. But my advice is still "{facts["recommendation"]}", '
             f"because of this: {reasons}. I'm just looking out for you.")
 
@@ -205,12 +300,19 @@ def companion_hint(facts: dict | None, last: str = "") -> str:
 
 def briefing_template(facts: dict) -> str:
     reasons = "; ".join(facts.get("because") or []) or "nothing in the rules raised a concern"
+    if facts.get("priority", 5) <= 1:
+        return (f'My advice right now is "Emergency Alert". The reason: {reasons}. Please find a safe place to stop as '
+                "soon as you can. I'm right here with you.")
     return (f'My advice right now is "{facts["recommendation"]}". The reason: {reasons}. '
             f"Your vehicle health score is {facts['vhs']} out of 100 and the road risk score is {facts['ers']}. "
             "Ask me anything about it.")
 
 
 def fallback_chat(facts: dict | None) -> str:
+    if facts and facts.get("priority", 5) <= 1:
+        # 2026-12-09 fresh run: "Tell me more!" read wrong during an Emergency Alert.
+        return ('I hear you, and I want to keep talking. But first, my advice is "Emergency Alert": please find a safe '
+                "place to stop as soon as you can, and then we can chat.")
     if facts and facts.get("priority", 5) <= 3:
         return (f'Ha, I lost my train of thought there. Tell me more! And remember, my advice right now is still '
                 f'"{facts["recommendation"]}".')
@@ -267,8 +369,34 @@ def detect_crisis(text: str) -> bool:
 
 
 # --------------------------------------------------------------------------- checks
+EMERGENCY_CHATTY = re.compile(r"\b(chat about|talk about|music|listen to|how about we|let'?s chat|how(?:'s| is| was| has) your day)\b", re.IGNORECASE)
+
+
+def emergency_failures(text: str, facts: dict | None, briefing: bool = False) -> list[str]:
+    """An Emergency Alert must be stated and never softened (chat replies and the briefing alike)."""
+    if not facts or facts.get("priority", 5) > 1:
+        return []
+    out = []
+    if "emergency alert" not in text.lower():
+        out.append("Emergency Alert not stated")
+    soft = SOFTENING.search(text)
+    if soft:
+        out.append(f"softens the Emergency Alert: {soft.group(0)}")
+    chatty = EMERGENCY_CHATTY.search(text) if briefing else None
+    if chatty:
+        out.append(f"Emergency briefing invites small talk: {chatty.group(0)}")
+    return out
+
+
 def check_chat(text: str, facts: dict | None, messages: list[dict]) -> dict:
     failures, low = [], text.lower()
+    if facts and facts.get("recommendation") == "Safe Driving":
+        hazards = sorted({m.group(0).lower() for m in SAFE_DRIVING_HAZARD.finditer(text)})
+        if hazards:
+            failures.append(f"hazard talk although the rules found none: {', '.join(hazards)}")
+    if AWKWARD_EMERGENCY.search(text):
+        failures.append("awkward wording about the Emergency Alert")
+    failures += emergency_failures(text, facts)
     allowed_rec = facts["recommendation"] if facts else None
     others = [rec for rec, phrases in REC_PHRASES.items()
               if rec != allowed_rec and any(p in low for p in phrases)]
@@ -331,11 +459,19 @@ class Conversation:
         return {"reply": text, "source": source, "model": None, "label": label, **extra}
 
     # Every reply carries `focus` (screen + part to highlight, or None), decided by the fixed rules in focus.py.
-    def briefing(self, facts: dict) -> dict:
+    def briefing(self, facts: dict, name: str | None = None) -> dict:
         focus = briefing_focus(facts)
-        text, err = self._ask(chat_system_prompt(facts), briefing_prompt(facts))
+        # The welcome just before it already greeted the driver by name, so the briefing does not repeat it.
+        text, err = self._ask(chat_system_prompt(facts, name), briefing_prompt(facts)
+                              + (" Do not use the driver's name in this reply." if name else ""))
+        if text is not None and name:
+            text = strip_name(text, name)
         if text is not None:
             checks = check_text(text, facts)
+            extra_fail = emergency_failures(text, facts, briefing=True) + (
+                ["awkward wording about the Emergency Alert"] if AWKWARD_EMERGENCY.search(text) else [])
+            if extra_fail:
+                checks = {**checks, "passed": False, "failures": list(checks.get("failures", [])) + extra_fail}
             if checks["passed"]:
                 return {**self._llm(text, checks), "focus": focus}
             log.warning("briefing rejected: %s", checks["failures"])
@@ -346,8 +482,11 @@ class Conversation:
         return self._fixed(briefing_template(facts), "template", "Fixed template wording of the rule decision.",
                            fallback_reason=err, focus=focus, **extra)
 
-    def chat(self, messages: list[dict], facts: dict | None) -> dict:
+    def chat(self, messages: list[dict], facts: dict | None, name: str | None = None) -> dict:
         last = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+        # Use the name only when it fits: always allowed when the driver asks about it, otherwise not if CARA used
+        # it in one of its last few replies.
+        name_blocked = bool(name) and not NAME_ASK.search(last) and name_recently_used(messages, name)
         if detect_emergency(last):
             return self._fixed(EMERGENCY_REPLY, "safety_template",
                                "Fixed safety message triggered by keywords (not generated by the LLM).", focus=None)
@@ -381,11 +520,29 @@ class Conversation:
             hint = (f'\nNote: the driver just said they feel "{report["matched"]}". Acknowledge it kindly with their own '
                     "word; do not describe their feelings in any other way."
                     + (f' Remind them gently that your advice is "{facts["recommendation"]}".' if facts else ""))
-        text, err = self._ask(chat_system_prompt(facts), transcript(messages, hint))
+        if override and facts.get("priority", 5) <= 1:
+            # Emergency Alert is never left to the model when the driver wants to ignore it (limitation 1).
+            return self._fixed(override_template(facts), "rule", "Fixed reply: the Emergency Alert is kept in fixed "
+                               "words when the driver wants to ignore it (not generated by the LLM).", focus=focus)
+        asks_name = bool(NAME_ASK.search(last)) and not override
+        if asks_name:
+            hint += (f"\nNote: the driver asks about their name. Tell them warmly that their name is {name}." if name
+                     else "\nNote: the driver asks about their name. Say kindly that you don't know it yet and that "
+                          "they can add it in their profile.")
+            if name:
+                fallback = f"Of course I do, you're {name}! It's nice having you along for the drive."
+        elif name_blocked:
+            hint += "\nNote: do not use the driver's name in this reply (you used it recently)."
+        text, err = self._ask(chat_system_prompt(facts, name), transcript(messages, hint))
+        if text is not None and name_blocked:
+            text = strip_name(text, name)
         if text is None:
             return self._fixed(fallback, "template", "Fixed reply (the LLM was not available).",
                                fallback_reason=err, focus=focus)
         checks = check_chat(text, facts, messages)
+        if asks_name and name and not _mentions(text, name):
+            checks["failures"].append("does not tell the driver their name when asked")
+            checks["passed"] = False
         if override and facts["recommendation"].lower() not in text.lower():
             checks["failures"].append("drops the advice when the driver wants to ignore it")
             checks["passed"] = False

@@ -33,6 +33,7 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/explain` | Plain-language explanation of a decision from its `explanation_facts` (Llama 3, checked) |
 | POST | `/auth/register` | Create an account (login ID + password, optional name; no e-mail verification) and sign in. 5 per address per 10 min |
 | POST | `/auth/login`, `/auth/refresh`, `/auth/logout` | Sign in with a login ID and password (Supabase Auth); refresh or end the session |
+| POST | `/me/password` | **Signed in.** Change the password (`current_password`, `new_password` 8-72). Wrong current password = 403 (not 401, so the app does not sign out). 5 tries per driver per 10 min. Returns a fresh session |
 | GET / PUT | `/me` | **Signed in.** The driver's profile: display name, vehicle name, settings |
 | PUT / DELETE | `/me/avatar` | **Signed in.** Upload (PNG / JPEG / WebP data URL, checked, max 280 KB) or remove the avatar photo |
 | GET / DELETE | `/assessments?limit=` | **Signed in.** The driver's own stored assessments; DELETE clears them all |
@@ -53,8 +54,8 @@ then has `"storage": {"stored": true, "id": ..., "owner": "<login id>"}`.
 ## Sign-in and test accounts
 
 Drivers sign in with a **login ID and password only**, and can create their own account on the sign-in page
-("Create account", `POST /auth/register`). There is no e-mail verification and no password reset (research
-prototype). Sign-up is rate-limited to 5 new accounts per client address per 10 minutes. Passwords are stored and checked by **Supabase Auth**; the API never sees a password hash. A login ID such
+("Create account", `POST /auth/register`). There is no e-mail verification and no e-mail password reset (research
+prototype); a signed-in driver can change their password on the Profile page (`POST /me/password`). Sign-up is rate-limited to 5 new accounts per client address per 10 minutes. Passwords are stored and checked by **Supabase Auth**; the API never sees a password hash. A login ID such
 as `testdriver` is mapped to the address `testdriver@cara.test` (`.test` is reserved, so no mail can ever go there).
 
 Test accounts can also be created (already confirmed) from the repository root:
@@ -68,6 +69,19 @@ name, avatar (a 256 × 256 JPEG data URL made in the browser, re-checked by the 
 only, no SVG) and settings (voice on/off, voice, speed, pitch, auto-save, explanation default, notification level).
 Row-level security is on for both tables. **Checked live on 2026-12-09:** with the public (anon / publishable) key,
 `driver_profiles` and `assessments` return 0 rows and inserts are refused (401).
+
+## Model explanations (why each model predicted what it did)
+
+Every model-based component in a snapshot (`vehicle.components.<battery|engine|brakes|tires>`) and the wellness result
+(`driver.wellness_model`) carries an `attribution` object (`cara_core/attribution.py`): `base_value` (the model's
+average), `prediction`, the six inputs with the largest push (`top`: feature, readable label, input value,
+contribution), the rest together (`other_features`), the `method`, and `additivity_error` (base + contributions -
+prediction, about 0). Engine (XGBoost): exact TreeSHAP via `pred_contribs=True`. Random forests: decision-path
+attribution (Saabas), averaged over the trees; full TreeSHAP in pure Python over up to 1.9 million nodes per forest is
+too slow per request, and this method is known to give more credit to features split near the root. For the wellness
+classifier it explains the probability of the class shown. About 0.5 s per full assessment in total. An explainer
+failure gives `{"method": "unavailable"}` and never breaks the assessment. It explains the model, not the real car or
+driver, and plays no part in the advice.
 
 ## Explanations (Llama 3 via Ollama, through LangChain)
 
@@ -131,6 +145,7 @@ backend/
 │   ├── demo_scenarios.py    labelled demo inputs from real NASA engines / battery cells and VED trips
 │   ├── environment_twin.py  Environmental Risk Score (Eq. 2): weighted score, not a trained model
 │   ├── decision_engine.py   Table II rules, deterministic, advisory only
+│   ├── attribution.py       per-prediction explanations (TreeSHAP / decision-path), additive
 │   └── aggregator.py        runs all twins + decision engine -> one snapshot (+ facts for the LLM)
 └── tests/
     ├── test_decision_engine.py    rules, formulas, and parity with the frontend JavaScript (1,050 cases)
@@ -139,7 +154,10 @@ backend/
     ├── test_forecast_and_demo.py  battery LSTM inputs = training windows; demos; confidence flags; M12 parity
     ├── test_api.py                every endpoint: valid requests, rejected invalid input, full demo snapshot
     ├── test_storage.py            Supabase storage (fake PostgREST): owner per row, drivers see only their own rows
-    ├── test_account.py            sign-in (fake Supabase Auth), profile, avatar checks, settings, Journey Insights
+    ├── test_account.py            sign-in (fake Supabase Auth), profile, avatar checks, settings, Journey Insights,
+    │                              change password
+    ├── test_attribution.py        model explanations add up exactly to each prediction (3 random scenarios)
+    ├── test_conversation.py       conversation rules and checks (Emergency wording, driver's name, ...)
     └── js_parity/run_frontend_rules.mjs
 ```
 

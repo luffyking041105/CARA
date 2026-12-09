@@ -252,6 +252,22 @@ weights unchanged. `ml/analysis/reports/ers_evidence.md` checks the design choic
 - **Battery forecast:** the M03 forecast covers the **next capacity check only**. Longer horizons are not offered,
   because the long rollout lost to a simple linear fade.
 
+## Per-prediction explanations (added 2026-12-09)
+
+The twins attach an explanation to every model output (`backend/cara_core/attribution.py`), shown on the Vehicle Twin
+and Driver Twin screens as "Why the model predicted this":
+
+| Model | Method | Explains |
+|---|---|---|
+| M05 engine (XGBoost) | TreeSHAP, exact, computed by XGBoost (`pred_contribs=True`) | predicted RUL (cycles) |
+| M01 battery, M07 brakes, M09 tyres (random forests) | decision-path attribution (Saabas), averaged over trees | predicted SOH % / health points |
+| M11 wellness (random forest classifier) | decision-path attribution on the shown class's probability | P(class shown) |
+
+Both methods are additive: base value + contributions = the model's own prediction (tested on 3 random scenarios;
+error about 0). Decision-path attribution is not SHAP: it is known to give more credit to features split near the
+root, so the forest explanations are an approximation of feature importance for that one prediction, chosen because
+full TreeSHAP over forests of up to 1.9 million nodes was too slow per request. Explanations describe the model only.
+
 ## Limitations to state in the report
 
 1. **Engine (M04–M06): stand-in data.** NASA C-MAPSS is a simulated aircraft turbofan, not a car engine. The demo

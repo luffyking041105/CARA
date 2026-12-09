@@ -217,3 +217,8 @@ class RegisterIn(Strict):
                           description="3-32 characters: letters, digits, dot, dash or underscore")
     password: str = Field(..., min_length=8, max_length=72)
     display_name: str | None = Field(None, max_length=60)
+
+
+class ChangePasswordIn(Strict):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=72)

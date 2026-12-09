@@ -12,6 +12,7 @@ import WellnessTrendChart from '../components/digital-twin/WellnessTrendChart';
 import ComfortInterventions from '../components/digital-twin/ComfortInterventions';
 import StatusTag from '../components/common/StatusTag';
 import LiveSourceBar from '../components/common/LiveSourceBar';
+import ModelExplanation from '../components/common/ModelExplanation';
 
 const num = (x, digits = 1) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(digits) : '–');
 
@@ -145,6 +146,12 @@ export default function DriverTwinPage() {
           <MetricCard {...cards[2]} />
         </div>
       </div>
+
+      {driver?.model?.attribution && (
+        <section className="p-space-lg rounded-2xl bg-surface-container-low border border-surface-container-high/60">
+          <ModelExplanation attribution={driver.model.attribution} subject={`wellness class “${driver.model.cls}” (${driver.model.name})`} />
+        </section>
+      )}
 
       {/* Trend & Comfort Interventions */}
       <div className="grid grid-cols-1 min-[1400px]:grid-cols-12 gap-space-lg">

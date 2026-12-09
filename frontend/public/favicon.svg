@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!--
-    TEMPORARY PLACEHOLDER favicon: the same plain cyan "C" monogram on the app's dark surface colour.
-    This is NOT the official CARA logo. Replace this file when a real favicon exists.
-  -->
+  <!-- CARA mark (src/assets/cara-logo.svg) on the app's dark surface colour, slightly bolder for small sizes. -->
+  <defs>
+    <linearGradient id="cara-ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00D4FF"/>
+      <stop offset="1" stop-color="#6E8BFF"/>
+    </linearGradient>
+  </defs>
   <rect width="32" height="32" rx="7" fill="#0F131B"/>
-  <path d="M23.78 8.22 A11 11 0 1 0 23.78 23.78" fill="none" stroke="#00D4FF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M23.6 9.6 A10 10 0 1 0 23.6 22.4" fill="none" stroke="url(#cara-ring)" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="16" cy="16" r="2.6" fill="#E6FBFF"/>
+  <circle cx="26.2" cy="16" r="1.9" fill="#00D4FF"/>
 </svg>

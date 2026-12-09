@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApiStatus } from '../context/ApiStatusContext';
-import caraLogo from '../assets/cara-logo-placeholder.svg';
+import caraLogo from '../assets/cara-logo.svg';
 
 // Sign in, or create a new account, with a login ID and password only (research prototype: no e-mail verification).
 const LOGIN_ID_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
@@ -190,8 +190,8 @@ export default function LoginPage() {
         </form>
 
         <p className="text-[11px] text-on-surface-variant text-center leading-relaxed">
-          Research prototype: accounts need no e-mail and there is no password reset, so remember your password. CARA is
-          advisory and does not diagnose.
+          Research prototype: accounts need no e-mail, so a forgotten password cannot be reset by e-mail. You can change it
+          in your profile while signed in. CARA is advisory and does not diagnose.
         </p>
       </div>
     </main>

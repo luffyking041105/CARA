@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from .attribution import explain
 from .config import COMPONENT_KEYS, DATA_LABELS, MODEL_NAMES, VHS_WEIGHTS, clamp, round1, snap
 from .model_store import ModelNotAvailable, load_bundle, load_json, model_path
 
@@ -252,6 +253,18 @@ def _predict(bundle: dict, feats: dict) -> float:
     return float(bundle["model"].predict(pd.DataFrame([feats])[bundle["features"]])[0])
 
 
+# What each model predicts, in the words shown beside its explanation.
+EXPLAIN_TARGET = {"battery": ("predicted state of health", "% SOH"),
+                  "engine": ("predicted remaining useful life", "cycles"),
+                  "brakes": ("predicted brake health", "health points"),
+                  "tires": ("predicted tyre health", "health points")}
+
+
+def _explain(component: str, bundle: dict, feats: dict) -> dict | None:
+    target, unit = EXPLAIN_TARGET[component]
+    return explain(bundle["model"], pd.DataFrame([feats])[bundle["features"]], target, unit)
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # Twin
 # ----------------------------------------------------------------------------------------------------------------------
@@ -280,16 +293,20 @@ class VehicleTwin:
         bundle = load_bundle(MODEL_NAMES[component])
         if component == "battery":
             raw = _predict(bundle, value)
-            return self._model_result(component, raw, clamp(raw, 0, 100), profile, {"unit": "SOH % of first capacity"})
+            return self._model_result(component, raw, clamp(raw, 0, 100), profile,
+                                      {"unit": "SOH % of first capacity", "attribution": _explain(component, bundle, value)})
         if component == "engine":
             norm = load_bundle(MODEL_NAMES["engine"], "regime_normaliser.joblib")
-            rul = clamp(_predict(bundle, engine_features(value, norm)), 0, RUL_CAP)
-            return self._model_result(component, rul, rul / 1.25, profile, {"rul_cycles_capped": rul})
+            feats = engine_features(value, norm)
+            rul = clamp(_predict(bundle, feats), 0, RUL_CAP)
+            return self._model_result(component, rul, rul / 1.25, profile,
+                                      {"rul_cycles_capped": rul, "attribution": _explain(component, bundle, feats)})
         if profile is None:
             raise ValueError(f"{component} model needs the vehicle profile (type and mass)")
         feats = brake_features(profile, value) if component == "brakes" else tyre_features(profile, value)
         raw = _predict(bundle, feats)
-        return self._model_result(component, raw, clamp(raw, 0, 100), profile)
+        return self._model_result(component, raw, clamp(raw, 0, 100), profile,
+                                  {"attribution": _explain(component, bundle, feats)})
 
     def assess(self, obs: VehicleObservation) -> dict:
         comps = {k: self.component_health(k, getattr(obs, k), obs.profile) for k in COMPONENT_KEYS}

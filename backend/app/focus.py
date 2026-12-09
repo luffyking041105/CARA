@@ -136,7 +136,8 @@ def topic_reply(focus: dict, facts: dict | None) -> str:
         v = health.get(t.split(".")[1])
         state = ("that's below the service level of 40, so it needs attention" if focus["problem"]
                  else "the safety rules see that as fine")
-        return f"Your {focus['label']} health is {v} out of 100; {state}." + tail
+        part = {"brakes": "brake", "tyres": "tyre"}.get(focus["label"], focus["label"])   # "brake health", not "brakes"
+        return f"Your {part} health is {v} out of 100; {state}." + tail
     if t == "vehicle.overall":
         return f"The vehicle health score is {facts.get('vhs')} out of 100." + tail
     if t == "driver.heart":

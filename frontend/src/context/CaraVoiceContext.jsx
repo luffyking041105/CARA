@@ -17,7 +17,19 @@ import { useAuth } from './AuthContext';
 // Which screen and part to show is decided by fixed backend rules (backend/app/focus.py), never by the LLM.
 
 const SCREEN_PATH = { overview: '/', vehicle: '/vehicle-twin', driver: '/driver-twin', environment: '/env-twin' };
-const WELCOME = "Hey there, welcome aboard! I'm CARA, your co-pilot and driving buddy for this trip. Let me assess the situation.";
+// The welcome greets the driver by first name when their profile has one; later lines only use it when it fits
+// (the backend decides that for CARA's chat replies).
+export const welcomeLine = (name) =>
+  `Hey ${name || 'there'}, welcome aboard! I'm CARA, your co-pilot and driving buddy for this trip. Let me assess the situation.`;
+const TITLES = new Set(['mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'prof', 'sir', 'madam']);
+// Same rule as the backend (conversation.first_name): first word, titles skipped, letters of any script only.
+export function firstName(displayName) {
+  let words = String(displayName ?? '').split(/\s+/).map((w) => w.replace(/^[.,;:!?"()[\]{}]+|[.,;:!?"()[\]{}]+$/g, '')).filter(Boolean);
+  if (words.length > 1 && TITLES.has(words[0].toLowerCase())) words = words.slice(1);
+  const w = words[0] ?? '';
+  if (w.length > 30 || !/^\p{L}(?:[\p{L}\p{M}]|['-](?=\p{L}))*$/u.test(w)) return null;
+  return w[0].toUpperCase() + w.slice(1);
+}
 // Friendly check-ins when the driver has been quiet for a while (company for lonely drivers). Fixed lines, no LLM.
 const CHECK_INS = [
   "Still with me? I'm right here if you feel like chatting.",
@@ -61,7 +73,9 @@ export function CaraVoiceProvider({ children }) {
   const [paused, setPaused] = useState(false); // stopped listening after silence; the mic button resumes
 
   // The driver's saved voice settings (Settings page) apply whenever they load or change.
-  const { settings } = useAuth();
+  const { settings, profile } = useAuth();
+  const nameRef = useRef(null);
+  nameRef.current = firstName(profile?.display_name);
   const { voice_replies: savedVoiceOn, voice_name: savedVoice, voice_rate: savedRate, voice_pitch: savedPitch } = settings;
   useEffect(() => setVoiceOn(savedVoiceOn), [savedVoiceOn]);
   useEffect(() => speech.setTuning({ rate: savedRate, pitch: savedPitch }), [speech.setTuning, savedRate, savedPitch]);
@@ -219,7 +233,7 @@ export function CaraVoiceProvider({ children }) {
     setActive(true);
     setFocus(null);
     return run(async () => {
-      await say(first ? WELCOME : NEXT);
+      await say(first ? welcomeLine(nameRef.current) : NEXT);
       await assess();
     }).then(startLoop);
     // eslint-disable-next-line react-hooks/exhaustive-deps

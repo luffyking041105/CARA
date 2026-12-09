@@ -164,6 +164,7 @@ export function liveDriver(snapshot) {
           probabilities: wm.probabilities,
           alert: wm.alert,
           disclaimer: wm.disclaimer,
+          attribution: wm.attribution ?? null,
         }
       : null,
     // the wellness model's inputs (self-reports + behaviour computed from the recorded trip)

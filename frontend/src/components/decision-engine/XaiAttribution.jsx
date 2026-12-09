@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import StatusTag from '../common/StatusTag';
 
 // Illustrative attribution: the arithmetic of the placeholder composite (driver 0.40, environment 0.35, vehicle 0.25).
-// This is NOT a model explanation (no TreeSHAP or any other explainer exists in this prototype).
+// This is NOT a model explanation. Real per-prediction explanations (TreeSHAP / decision-path attribution) are on the
+// Vehicle Twin and Driver Twin screens.
 function ContributionBar({ label, valueText, valueClass, barClass, percent }) {
   return (
     <div className="flex flex-col gap-1">
@@ -28,10 +30,13 @@ export default function XaiAttribution({ decision, driverState, weather, ers }) 
           <div className="flex flex-wrap items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">balance</span>
             <h2 className="text-base text-on-surface font-semibold">Input Contribution (illustrative)</h2>
-            <StatusTag kind="planned">Model explainability</StatusTag>
+            <StatusTag kind="illustrative">what-if arithmetic</StatusTag>
           </div>
           <span className="text-xs text-on-surface-variant">
-            Arithmetic of the placeholder composite below. It is not a model explanation (no TreeSHAP or other explainer exists yet).
+            Arithmetic of the placeholder composite below, not a model explanation. To see why each trained model predicted
+            what it did, open the “Why the model predicted this” panels on the{' '}
+            <Link to="/vehicle-twin" className="text-primary underline">Vehicle Twin</Link> and{' '}
+            <Link to="/driver-twin" className="text-primary underline">Driver Twin</Link>.
           </span>
         </div>
         <span className="px-3 py-1 rounded-xl bg-surface-container-high text-primary font-mono font-bold text-xs whitespace-nowrap shrink-0">

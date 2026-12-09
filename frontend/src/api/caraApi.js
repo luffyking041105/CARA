@@ -134,6 +134,8 @@ export const postRefresh = (refreshToken) =>
 export const postLogout = (accessToken) =>
   fetch(`${API_BASE}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
 export const getMe = (opts) => request('/me', opts);
+export const postChangePassword = ({ currentPassword, newPassword }) =>
+  request('/me/password', { method: 'POST', body: { current_password: currentPassword, new_password: newPassword }, timeoutMs: 30000 });
 export const putMe = (fields, opts) => request('/me', { method: 'PUT', body: fields, ...opts });
 export const putAvatar = (dataUrl, opts) => request('/me/avatar', { method: 'PUT', body: { data_url: dataUrl }, timeoutMs: 30000, ...opts });
 export const deleteAvatar = (opts) => request('/me/avatar', { method: 'DELETE', ...opts });

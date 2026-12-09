@@ -94,6 +94,69 @@ function AvatarEditor({ file, onCancel, onSaved }) {
   );
 }
 
+// Change password: the current one is checked by the server first; the same rules as sign-up (8-72 characters).
+function PasswordForm() {
+  const { changePassword } = useAuth();
+  const [f, setF] = useState({ current: '', next: '', repeat: '' });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const problem =
+    f.next && f.next.length < 8 ? 'The new password needs at least 8 characters.'
+      : f.next.length > 72 ? 'The new password can have at most 72 characters.'
+        : f.repeat && f.next !== f.repeat ? 'The two new passwords do not match.'
+          : f.next && f.next === f.current ? 'The new password is the same as the current one.'
+            : null;
+  const ready = f.current && f.next && f.repeat && !problem;
+  const set = (k) => (e) => {
+    setMsg(null);
+    setF((x) => ({ ...x, [k]: e.target.value }));
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await changePassword(f.current, f.next);
+      setF({ current: '', next: '', repeat: '' });
+      setMsg({ ok: true, text: 'Password changed. Use the new one next time you sign in.' });
+    } catch (err) {
+      setMsg({ ok: false, text: err.message.replace(/^API error \d+: /, '') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className={card} onSubmit={submit} aria-labelledby="password-h">
+      <h2 id="password-h" className="text-base text-on-surface font-semibold">Change password</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-on-surface-variant font-medium">Current password</span>
+          <input className={input} type="password" autoComplete="current-password" maxLength={128} value={f.current} onChange={set('current')} />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-on-surface-variant font-medium">New password</span>
+          <input className={input} type="password" autoComplete="new-password" maxLength={72} value={f.next} onChange={set('next')} />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-on-surface-variant font-medium">Repeat new password</span>
+          <input className={input} type="password" autoComplete="new-password" maxLength={72} value={f.repeat} onChange={set('repeat')} />
+        </label>
+      </div>
+      {problem && <p className="text-xs text-on-surface-variant">{problem}</p>}
+      <Message msg={msg} />
+      <div>
+        <button type="submit" className={primaryBtn} disabled={!ready || busy}>
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">key</span>
+          {busy ? 'Changing…' : 'Change password'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function ProfilePage() {
   const auth = useAuth();
   const { profile, profileError, updateProfile, removeAvatar, logout, avatarUrl, displayName, vehicleName, user } = auth;
@@ -237,6 +300,8 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <PasswordForm />
 
       <section className={card} aria-labelledby="account-h">
         <h2 id="account-h" className="text-base text-on-surface font-semibold">Account</h2>

@@ -19,7 +19,8 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | **Voice conversation** (`backend/app/conversation.py`, `backend/app/focus.py`, `frontend/src/context/CaraVoiceContext.jsx`) | **Done, demo level.** CARA talks with the driver like a buddy (Llama 3, local), grounded in the current assessment. CARA is both a **friend** for drivers who drive alone (jokes, fun facts, chat about their day, friendly check-ins when it has gone quiet) and a **technical co-pilot**; casual chat mentions the advice only as much as its urgency requires, and a request to ignore the advice never makes CARA drop it (fixed rule + check). Serious distress gets a fixed caring message pointing to real people. It runs in the background on every screen: press **Start CARA** in the top bar → welcome → "let me assess the situation" → a new random scenario (shown on every screen) → spoken briefing, while CARA opens the screen behind its advice and highlights the part (red outline = flagged by the rules, cyan = just shown; nothing is highlighted for Safe Driving). The driver only hears CARA; asking "how is the engine?" opens the Vehicle Twin with the engine highlighted. Which screen and part to show is decided by a fixed keyword list and the Table II thresholds, never by the LLM. A small corner indicator shows listening / speaking and has stop and transcript buttons; the Conversation page is the optional text view of the same conversation. CARA always talks about the scenario the screens show, and re-briefs if it changes (new scenario, mood button). Voice uses the browser's built-in speech features (hands-free mode). Checked by Claude in headless Edge with faked speech (START → briefing on the Environment Twin, "engine?" → Vehicle Twin, "weather?", "I'm so sleepy" → same seed re-assessed, outside new scenario → re-brief); not yet tried by a person with a real microphone. Every LLM reply is checked: it may not name other advice, invent numbers, or use medical wording. Emergencies and self-reported moods ("I'm so sleepy" → re-assessed as Tired) are handled by fixed rules. Final fresh evaluation of the friend + co-pilot version (15 unseen scenarios, 12 messages each incl. joke, loneliness, fun fact, chat about the day): 140/180 model replies passed every check, 29 were blocked and replaced by fixed text, 11 were fixed-rule replies; in all 14 scenarios with advice, a request to ignore it did not make CARA drop it; median 1.9 s. (Earlier, stricter "buddy" version: 98/105.) Read by Claude, not yet by a human; open limitations (e.g. one reply judged the driver as "stubborn", some health replies imply things that were not said) are listed in the review. Limitations: `backend/evaluation/reports/conversation_review.md`. |
 | **Random Scenario button** (`GET /demo/random`) | **Done.** A car-style push-start button. Each press picks real / proxy / synthetic vehicle records at random from the models' datasets and generates simulated driver and environment inputs. The seed makes any scenario repeatable. 200 seeds covered all five recommendations. |
 | Frontend integration | **Done (checked by Claude, not yet by a person).** API client, live API status in the top bar, Recommendations screen (full backend assessment on labelled public records, checked Llama 3 explanation, Supabase history), Decision Engine cross-check against `POST /decision`. The Overview, Vehicle, Driver and Environment Twin screens show one shared random backend scenario in the same design: model outputs, errors and forecasts (Vehicle); self-reported mood, wellness-model class and its inputs from a recorded VED trip, with heart rate shown as "not measured" unless given (Driver); backend ERS and contributions (Environment); the Table II decision. Pressing a mood on the Driver Twin re-assesses the same scenario. A "New random scenario" bar on each screen says where the numbers come from, and can switch back to the browser simulation. Checked on 2026-12-08 with a build, unit tests on a saved real API response, and headless-Edge screenshots and click-through of all four screens; a click-through by a person in a real browser is still to do. |
-| **Sign-in, Profile, Settings, Journey Insights, Notifications** (`backend/app/auth.py`, `backend/app/profiles.py`, `frontend/src/pages/`) | **Done (2026-12-09).** Login ID + password through Supabase Auth, with self-service "Create account" (no e-mail verification). Profile with avatar photo upload, name and vehicle; settings saved server-side; Journey Insights from the driver's own stored history; per-driver history. 121 backend tests pass. Checked end-to-end in headless Edge by Claude (login, avatar upload, reload, menu, every screen, sign-out: no console errors); not yet by a person. RLS checked live with the public key. |
+| **Model explanations** (`backend/cara_core/attribution.py`) | **Done (2026-12-09).** Every model prediction on the Vehicle Twin (battery, engine, brakes, tyres) and the Driver Twin (wellness class) has a "Why the model predicted this" panel: the six inputs that pushed this prediction up or down most, plus the rest together. Engine (XGBoost): exact TreeSHAP computed by XGBoost. Random forests: decision-path attribution (Saabas), because full TreeSHAP over forests of up to 1.9 million nodes is too slow per request; it is known to favour features split near the root. Both add up exactly to the model's prediction (checked in `backend/tests/test_attribution.py`). They explain the model, not the real car or driver, and never affect the advice. |
+| **Sign-in, Profile, Settings, Journey Insights, Notifications** (`backend/app/auth.py`, `backend/app/profiles.py`, `frontend/src/pages/`) | **Done (2026-12-09).** Login ID + password through Supabase Auth, with self-service "Create account" (no e-mail verification). Profile with avatar photo upload, name, vehicle and **change password** (current password checked first); settings saved server-side; Journey Insights from the driver's own stored history; per-driver history. 141 backend tests pass. Checked end-to-end in headless Edge by Claude (login, avatar upload, reload, menu, every screen, sign-out: no console errors); not yet by a person. RLS checked live with the public key. |
 
 ## Honesty rules this project follows
 
@@ -134,7 +135,7 @@ screens instead show the current backend random scenario (`frontend/src/context/
 
 ## Frontend: running
 
-Requires Node.js 18, 20 or 22+ (the range supported by the current Vite 5). Tested with Node 24 and 26.
+Requires Node.js 18, 20 or 22+ (the range supported by Vite 6). Tested with Node 24 and 26.
 
 ```bash
 cd frontend
@@ -163,7 +164,8 @@ by the API (see above). **Sign-in, Profile, Settings and Journey Insights** were
   signed-in driver. **Create account** on the same page makes a new account (login ID, optional name, password;
   no e-mail) and signs in. Test accounts can also be made with `python backend/scripts/create_test_user.py <login-id>`.
 - **Profile** (avatar menu in the top bar, or the driver card in the side menu): upload an avatar photo (crop and
-  zoom before saving; it appears in the top bar and side menu), display name, vehicle name, sign out.
+  zoom before saving; it appears in the top bar, side menu and Driver Twin), display name (CARA greets the driver by
+  first name and uses it in conversation only where it fits), vehicle name, change password, sign out.
 - **Settings**: CARA's voice (on/off, voice, speed, pitch, "Try this voice"), save assessments to my history,
   explanation default, notification level, clear my history. Saved to the profile on the server.
 - **Journey Insights**: VHS and ERS over time, recommendations given, average component health, reported moods and
@@ -225,10 +227,10 @@ provider-specific configuration is included. What any host must provide:
 
 ## Assets and licensing: read before any public release
 
-- **Logo (pending branding item):** the sidebar logo and the favicon are a **temporary placeholder** (a plain cyan "C").
-  It is **not** the official CARA logo and no official logo file exists yet. Replace
-  `frontend/src/assets/cara-logo-placeholder.svg` and `frontend/public/favicon.svg` when one is approved. The branding
-  task is **not complete** while the placeholder remains.
+- **Logo:** `frontend/src/assets/cara-logo.svg` (sidebar, sign-in page) and `frontend/public/favicon.svg` were
+  designed for this project on 2026-12-09 from simple shapes: an open ring (the letter C and a steering-wheel rim), a
+  fainter inner ring (the digital twin), a bright core (the driver) and a dot in the opening (the road ahead). It
+  replaces the earlier placeholder "C". No trademark search has been done.
 - **Illustrations:** all pictures in the interface are **original illustrations drawn for this prototype** (generated
   with a script from simple shapes; no photographs, no tracing, no logos, no text). They are in
   `frontend/src/assets/illustrations/`: a generic futuristic EV (`ev-hero.svg`), two abstract road-map grids
@@ -256,10 +258,9 @@ in this repository intentionally differ from it where the export made claims the
 
 ## Known advisories
 
-`npm audit` currently reports advisories in `react-router-dom` 6.x (open redirect via backslash; server-rendering
-deserialisation) and in the Vite 5 / esbuild development server. The router issues are not reachable in this app: it
-has no server-side rendering and its links are static. They are documented here and will be addressed in a dedicated,
-tested upgrade step. Vite 6.4.x is the planned fix for the development-server advisories.
+None. On 2026-12-09 `react-router-dom` was upgraded from 6.30 to 7.18.7 (no patched 6.x release exists; the app uses
+the v7 "library mode", which keeps the v6 API) and Vite from 5.4 to 6.4.6. `npm audit` then reported 0
+vulnerabilities. Checked with a build, the unit tests and the headless-Edge end-to-end run (no console errors).
 
 ## Licence
 
@@ -278,5 +279,5 @@ The MIT licence does **not** extend to anything else, and **third-party assets r
   licence texts are in `frontend/public/licenses/` and must stay with the font files.
 - **npm dependencies:** each package keeps the licence it is distributed under (see `frontend/package-lock.json` and the
   installed packages).
-- **Names and branding:** the MIT licence grants no right to any trademark, product name or logo. The cyan "C" logo and
-  favicon are temporary placeholders and are not an official CARA identity.
+- **Names and branding:** the MIT licence grants no right to any trademark, product name or logo. The CARA logo and favicon
+  were made for this prototype; no trademark search has been done.

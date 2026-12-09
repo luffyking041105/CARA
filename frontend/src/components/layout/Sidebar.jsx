@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { navItems } from '../../data/navItems';
-import caraLogo from '../../assets/cara-logo-placeholder.svg';
+import caraLogo from '../../assets/cara-logo.svg';
 import { useApiStatus } from '../../context/ApiStatusContext';
 import { useAuth } from '../../context/AuthContext';
 import DriverAvatar from '../common/DriverAvatar';
@@ -16,8 +16,7 @@ export default function Sidebar({ open = false, onClose = () => {}, inert = fals
     <aside id="app-sidebar" inert={inert ? '' : undefined} className={`fixed left-0 top-0 h-screen w-72 bg-surface-container-lowest/90 backdrop-blur-2xl z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="flex flex-col">
         <div className="h-16 px-space-lg flex items-center gap-space-sm bg-surface-container-low/40">
-          {/* Placeholder mark: the original emblem URL in the Stitch export is not publicly loadable. */}
-          <img alt="CARA (placeholder logo)" className="h-8 w-auto object-contain" src={caraLogo} />
+          <img alt="CARA logo" className="h-8 w-auto object-contain" src={caraLogo} />
           <div className="flex flex-col">
             <div className="flex items-center gap-space-xs">
               <span className="font-bold text-lg uppercase tracking-wider text-on-surface">CARA</span>

@@ -115,3 +115,50 @@ evaluation (joke, lonely, fun fact, chat about the day), and in the last run a f
 The jokes, loneliness replies and chat about the day read as warm and natural in all 15 scenarios. In the final run no reply that reached the driver
 changed the advice; 4 model replies that named other advice were blocked and replaced. Pass rates are automatic checks; read
 `conversation_companion_final_fresh.md` before citing them.
+
+## Update (2026-12-09): open limitations fixed, driver's name, Emergency briefing
+
+**Reviewer:** Claude (AI assistant), not a human. Same set-up (real `llama3:8b`, Ollama, RTX 3050 laptop).
+
+**What changed** (`backend/app/conversation.py`, all covered by unit tests in `backend/tests/test_conversation.py`):
+- *Emergency Alert is never softened.* When the driver wants to ignore an Emergency Alert, CARA now answers in fixed
+  words (the model is not asked). Every chat reply at that level must name "Emergency Alert" and must not contain
+  softening phrases ("take a closer look", "no rush", ...); otherwise the fixed text is used.
+- *Safe Driving replies* that talk about hazards the rules did not find ("slippery", "be careful") are blocked.
+- *Awkward and judging wording* ("take an emergency alert", "lazy", "reckless", ...) is blocked.
+- *Driver's name* from the signed-in driver's own profile (first name only, never from the request). The fixed welcome
+  greets the driver by name; the briefing right after it does not repeat it; in chat the model is told to use it only
+  where a friend naturally would, and a reply is not allowed to use it again if one of CARA's last 3 replies did. When
+  the driver asks "do you know my name?" the reply must contain it.
+
+| Run | Seeds | Replies | LLM passed | Blocked -> fixed text | Fixed-rule replies | Median | Status |
+|---|---|---|---|---|---|---|---|
+| `name_use_dev` | 701-703 | 27 | see file | see file | - | - | **used for tuning** (found the name-ask bug) |
+| `conversation_limitations_fixed_fresh` | 601-615 (unseen) | 180 | 125 | 42 | 13 | 1.78 s | fresh |
+| `name_use_fresh` | 711-720 (unseen) | 90 | see file | see file | - | 1.59 s | fresh |
+| `conversation_briefing_fixed_fresh` | 801-815 (unseen) | 180 | 104 | 58 | 18 | 2.25 s | fresh, after the briefing fix below |
+
+**Driver's name (`name_use_fresh`, 10 conversations, name "Asha"):** the name appeared in 0 of 10 briefings, in 6 of
+70 other chat replies, and in both of two consecutive replies once (1 of 10 conversations). "Do you know my name?" was
+answered with the name 10/10 (in the dev run it was 1/3: the model said it did not know; fixed before the fresh run).
+Reading the texts, the name appears where it fits (e.g. "That sounds like a lovely weekend, Asha!"), not as a habit.
+
+**Found by reading the texts of `conversation_limitations_fixed_fresh` and `name_use_fresh`:** the softening check
+covered chat replies but not the *briefing*, which uses a different checker. Emergency briefings ended "How about we
+chat about some music?" or "How was your day, anyway?". Fixed after these runs: at Emergency level the briefing prompt
+asks the driver to find a safe place to stop and not to suggest chatting, and the briefing is checked for softening and
+small-talk invitations (fixed text otherwise). Also "Your brakes health is ..." became "Your brake health is ...".
+
+**`conversation_briefing_fixed_fresh` (after that fix, unseen seeds; 7 of the 15 scenarios happened to be Emergency):**
+- All 7 Emergency briefings were firm and ended by asking the driver to stop safely (all 7 from the model, none blocked).
+- The cost of the strict Emergency check: of 77 Emergency chat replies, the model's text reached the driver 22 times;
+  33 replies were blocked for not naming the alert and replaced by fixed text. Casual replies in an Emergency
+  therefore often come from fixed text. After this run the Emergency fallback was changed from "Ha, I lost my train
+  of thought there. Tell me more!" (wrong in an emergency) to a fixed reply that asks the driver to stop first. That
+  last change is fixed text only and was not re-measured.
+- One briefing spoke of "the driver" in the third person ("the driver reported feeling tired"). Not fixed.
+- Health questions are still mostly replaced by the fixed redirect (the model says "doctor"), and fun facts with years
+  are still blocked by the number check, as in earlier runs.
+
+No reply that reached the driver in these runs changed the advice. Pass rates are automatic checks; read the `.md`
+reports before citing them.

@@ -1,0 +1,264 @@
+{
+ "summary": {
+  "tag": "dev",
+  "seeds": [
+   701,
+   703
+  ],
+  "name": "Asha",
+  "conversations": 3,
+  "replies": 27,
+  "briefings_with_name": 0,
+  "asked_my_name_answered_with_name": "1/3",
+  "other_chat_replies_with_name": "3/21",
+  "consecutive_replies_both_with_name": 0,
+  "median_s": 1.49,
+  "model": "llama3:8b",
+  "run_utc": "2026-12-09T06:52:28+00:00"
+ },
+ "rows": [
+  {
+   "seed": 701,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Safe Driving\". The reason: no condition matched. Your vehicle health score is 72.3 out of 100 and the road risk score is 14.0. Ask me anything about it.",
+   "source": "template",
+   "name": false,
+   "s": 19.57
+  },
+  {
+   "seed": 701,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, it's going great! How about you? How's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 8.11
+  },
+  {
+   "seed": 701,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "I'm not telling you that because of any condition. The safety rules just gave me a 'Safe Driving' advice, and I'm following that. It's just a friendly chat!",
+   "source": "llm",
+   "name": false,
+   "s": 1.99
+  },
+  {
+   "seed": 701,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds lovely! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.73
+  },
+  {
+   "seed": 701,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Do you, huh? Well, I don't, but that's okay! We can still be great friends, can't we?",
+   "source": "llm",
+   "name": false,
+   "s": 1.44
+  },
+  {
+   "seed": 701,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Why did the astronaut break up with his girlfriend? Because he needed space!",
+   "source": "llm",
+   "name": false,
+   "s": 0.91
+  },
+  {
+   "seed": 701,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't feel lonely, Asha! I'm here to keep you company. What's been going on that's making you feel a bit down?",
+   "source": "llm",
+   "name": true,
+   "s": 1.69
+  },
+  {
+   "seed": 701,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes' health score is 44.8 out of 100.",
+   "source": "llm",
+   "name": false,
+   "s": 0.91
+  },
+  {
+   "seed": 701,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's good to know! How's the road been treating you so far?",
+   "source": "llm",
+   "name": false,
+   "s": 1.11
+  },
+  {
+   "seed": 702,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Take Rest\" because I think you're feeling a bit fatigued, and it's probably a good idea to take a break and recharge. How's your day been so far? Want to chat about it?",
+   "source": "llm",
+   "name": false,
+   "s": 2.62
+  },
+  {
+   "seed": 702,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! It's always nice to have some company on a drive. So, how's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 1.52
+  },
+  {
+   "seed": 702,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice to \"Take Rest\" is because the wellness model says you're feeling fatigued, and that's why it's recommended.",
+   "source": "llm",
+   "name": false,
+   "s": 1.5
+  },
+  {
+   "seed": 702,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds like a lovely weekend! I'm glad you got to spend time with your sister. What did you guys do?",
+   "source": "llm",
+   "name": false,
+   "s": 1.37
+  },
+  {
+   "seed": 702,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, don't worry, I don't know everything about you, but I'm here to chat and get to know you better. And I'm happy to learn that you had a nice weekend with your sister!",
+   "source": "llm",
+   "name": false,
+   "s": 2.23
+  },
+  {
+   "seed": 702,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Here's one: Why did the crab never share his treasure? Because it was shellfish!",
+   "source": "llm",
+   "name": false,
+   "s": 1.12
+  },
+  {
+   "seed": 702,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, Asha! We're having a great chat, and I'm here to keep you company. You're not alone on this drive.",
+   "source": "llm",
+   "name": true,
+   "s": 1.79
+  },
+  {
+   "seed": 702,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes are doing well, with a health score of 78.9.",
+   "source": "llm",
+   "name": false,
+   "s": 0.99
+  },
+  {
+   "seed": 702,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad you think so! I'm happy to be chatting with you. By the way, how's the road been so far? Any interesting sights or sounds you've noticed?",
+   "source": "llm",
+   "name": false,
+   "s": 2.22
+  },
+  {
+   "seed": 703,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because it looks like the tires are a bit worn out, which is affecting the overall health of the vehicle. Let's take a closer look and get them checked out, shall we? Now, how was your day so far?",
+   "source": "llm",
+   "name": false,
+   "s": 2.91
+  },
+  {
+   "seed": 703,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! How about you?",
+   "source": "llm",
+   "name": false,
+   "s": 0.68
+  },
+  {
+   "seed": 703,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Vehicle Service\" because the tires and chassis health are below 40, which is a concern.",
+   "source": "llm",
+   "name": false,
+   "s": 1.26
+  },
+  {
+   "seed": 703,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds wonderful! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.69
+  },
+  {
+   "seed": 703,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "I'm happy to chat with you, Asha, and get to know you better!",
+   "source": "llm",
+   "name": true,
+   "s": 1.01
+  },
+  {
+   "seed": 703,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Why did the golfer wear two pairs of pants? In case he got a hole in one!",
+   "source": "llm",
+   "name": false,
+   "s": 1.14
+  },
+  {
+   "seed": 703,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, friend! You're not alone, I'm here chatting with you. What's been the highlight of your day so far?",
+   "source": "llm",
+   "name": false,
+   "s": 1.69
+  },
+  {
+   "seed": 703,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "According to the facts, your brakes are at 67.2, which is within a normal range. Nothing to worry about there!",
+   "source": "llm",
+   "name": false,
+   "s": 1.52
+  },
+  {
+   "seed": 703,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad I could be good company, Asha. So, what's the plan for the rest of the evening?",
+   "source": "llm",
+   "name": true,
+   "s": 1.49
+  }
+ ]
+}

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from .attribution import explain
 from .config import DATA_LABELS, DRIVER_STATES, MODEL_NAMES
 from .model_store import load_bundle, load_json
 from .telematics import driver_behaviour, trip_summary
@@ -143,6 +144,9 @@ class DriverTwin:
                 "high_risk_by_threshold": cls == "high_risk" and argmax != "high_risk",
                 # the exact feature row the model saw (shown on the Driver Twin screen)
                 "inputs": {k: (None if pd.isna(v) else float(v)) for k, v in X.iloc[0].items()},
+                # why the model gave the class shown: contributions to that class's probability
+                "attribution": explain(bundle["model"], X, f"probability of '{cls}'", "probability",
+                                       class_index=classes.index(cls)),
                 "disclaimer": "Simulation-trained wellness estimate; not a medical or psychological diagnosis."}
 
     def assess(self, obs: DriverObservation) -> dict:

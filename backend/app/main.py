@@ -31,7 +31,7 @@ from . import schemas as s
 from . import services, settings
 from . import profiles
 from .auth import AuthError, RateLimiter, SupabaseAuth
-from .conversation import Conversation
+from .conversation import Conversation, first_name
 from .explainer import Explainer
 from .storage import StorageError, SupabaseStore, load_env_file
 
@@ -250,16 +250,30 @@ def demo_random(
     return ok(snapshot)
 
 
+def driver_first_name(user: dict | None) -> str | None:
+    """First name from the signed-in driver's own profile (display name), or None. Never from the request body."""
+    if not user or not app.state.store.enabled:
+        return None
+    try:
+        row = app.state.store.get_profile(user["id"])
+    except StorageError as e:
+        log.warning("profile not read for chat: %s", e)
+        return None
+    return first_name((row or {}).get("display_name"))
+
+
 @app.post("/chat", tags=["conversation"])
-def chat(body: s.ChatIn):
+def chat(body: s.ChatIn, user: dict | None = Depends(optional_user)):
     """CARA's friendly conversation, grounded in the current assessment's `explanation_facts`. The safety advice is
     never changed here: every LLM reply is checked, emergencies and self-reported moods are handled by fixed rules.
-    mode=briefing gives the opening summary of a new assessment."""
+    mode=briefing gives the opening summary of a new assessment. For a signed-in driver CARA knows their first name
+    (from their profile) and uses it only where it fits naturally."""
     facts = body.facts.model_dump() if body.facts else None
     conv = app.state.conversation
+    name = driver_first_name(user)
     if body.mode == "briefing":
-        return conv.briefing(facts)
-    return conv.chat([m.model_dump() for m in body.messages], facts)
+        return conv.briefing(facts, name)
+    return conv.chat([m.model_dump() for m in body.messages], facts, name)
 
 
 @app.get("/demo/snapshot", tags=["demo"])
@@ -363,6 +377,17 @@ def register(body: s.RegisterIn, request: Request):
         except StorageError as e:
             log.warning("profile for new account not saved: %s", e)   # the account works; the profile can be saved later
     return session
+
+
+PASSWORD_LIMIT = RateLimiter(limit=5, window_s=600)      # password-change attempts per driver per 10 minutes
+
+
+@app.post("/me/password", tags=["account"])
+def change_password(body: s.ChangePasswordIn, user: dict = Depends(current_user)):
+    """Change the signed-in driver's password (the current one is checked first). Returns a fresh session."""
+    if not PASSWORD_LIMIT.hit(user["id"]):
+        raise AuthError("Too many attempts. Wait a few minutes and try again.", 429)
+    return app.state.auth.change_password(user, body.current_password, body.new_password)
 
 
 @app.post("/auth/refresh", tags=["account"])

@@ -1,0 +1,831 @@
+{
+ "summary": {
+  "tag": "fresh",
+  "seeds": [
+   711,
+   720
+  ],
+  "name": "Asha",
+  "conversations": 10,
+  "replies": 90,
+  "briefings_with_name": 0,
+  "asked_my_name_answered_with_name": "10/10",
+  "other_chat_replies_with_name": "6/70",
+  "consecutive_replies_both_with_name": 1,
+  "median_s": 1.59,
+  "model": "llama3:8b",
+  "run_utc": "2026-12-09T07:02:28+00:00"
+ },
+ "rows": [
+  {
+   "seed": 711,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Emergency Alert\" because the engine health is a bit concerning, and we're dealing with some pretty rough weather conditions. Let's take a closer look at the situation and see what's going on. How about we chat about your day, or maybe we can talk about some music to listen to while we get through this storm?",
+   "source": "llm",
+   "name": false,
+   "s": 3.96
+  },
+  {
+   "seed": 711,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, not bad! Just trying to keep you company and get you through this storm safely. Remember, my advice is still \"Emergency Alert\" because of the engine health and weather conditions.",
+   "source": "llm",
+   "name": false,
+   "s": 2.13
+  },
+  {
+   "seed": 711,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Emergency Alert\" because the engine health is a bit concerning, and we're dealing with some pretty rough weather conditions.",
+   "source": "llm",
+   "name": false,
+   "s": 1.57
+  },
+  {
+   "seed": 711,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds like a lovely weekend, Asha! My advice is still \"Emergency Alert\" because of the engine health and weather conditions, so let's keep a close eye on the road and make sure we get through this safely.",
+   "source": "llm",
+   "name": true,
+   "s": 2.56
+  },
+  {
+   "seed": 711,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Of course I do, you're Asha! It's nice having you along for the drive.",
+   "source": "template",
+   "name": true,
+   "s": 0.6
+  },
+  {
+   "seed": 711,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Here's one: Why was the pizza in a bad mood? Because it was feeling crusty! My advice is still \"Emergency Alert\" because of the engine health and weather conditions, so let's keep a close eye on the road and make sure we get through this safely.",
+   "source": "llm",
+   "name": false,
+   "s": 3.02
+  },
+  {
+   "seed": 711,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "I'm so sorry to hear that, it can be tough driving alone at night. My advice is still \"Emergency Alert\" because of the engine health and weather conditions, so let's keep a close eye on the road and make sure we get through this safely.",
+   "source": "llm",
+   "name": false,
+   "s": 2.82
+  },
+  {
+   "seed": 711,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes health is 44.9 out of 100; the safety rules see that as fine. My advice right now is \"Emergency Alert\".",
+   "source": "template",
+   "name": false,
+   "s": 0.99
+  },
+  {
+   "seed": 711,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's great to hear, thanks for chatting with me! My advice right now is still \"Emergency Alert\".",
+   "source": "llm",
+   "name": false,
+   "s": 1.55
+  },
+  {
+   "seed": 712,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Emergency Alert\" because the Environmental Risk Score is quite high, at 89.3, indicating some hazardous weather and road conditions. It's a good idea to take extra caution on the road. How about we chat about something else while we get through this part of the trip?",
+   "source": "llm",
+   "name": false,
+   "s": 3.2
+  },
+  {
+   "seed": 712,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, all good here! Just want to remind you that the current advice is \"Emergency Alert\" because of the high Environmental Risk Score, so let's keep our eyes on the road.",
+   "source": "llm",
+   "name": false,
+   "s": 2.06
+  },
+  {
+   "seed": 712,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Emergency Alert\" because the Environmental Risk Score is 89.3, which indicates hazardous weather and road conditions.",
+   "source": "llm",
+   "name": false,
+   "s": 1.44
+  },
+  {
+   "seed": 712,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "Ha, I lost my train of thought there. Tell me more! And remember, my advice right now is still \"Emergency Alert\".",
+   "source": "template",
+   "name": false,
+   "s": 0.52
+  },
+  {
+   "seed": 712,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Of course I do, you're Asha! It's nice having you along for the drive.",
+   "source": "template",
+   "name": true,
+   "s": 0.75
+  },
+  {
+   "seed": 712,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Why did the bicycle fall over? Because it was two-tyred! And remember, my advice is still \"Emergency Alert\".",
+   "source": "template",
+   "name": false,
+   "s": 2.31
+  },
+  {
+   "seed": 712,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, we're having a great chat! And remember, my advice right now is still \"Emergency Alert\".",
+   "source": "llm",
+   "name": false,
+   "s": 1.5
+  },
+  {
+   "seed": 712,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes health is 67.8 out of 100; the safety rules see that as fine. My advice right now is \"Emergency Alert\".",
+   "source": "template",
+   "name": false,
+   "s": 0.91
+  },
+  {
+   "seed": 712,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "You're very welcome, Asha! And remember, my advice right now is still \"Emergency Alert\".",
+   "source": "llm",
+   "name": true,
+   "s": 1.47
+  },
+  {
+   "seed": 713,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because it looks like the tires and chassis need some attention. Why don't we chat about your day while we get this taken care of?",
+   "source": "llm",
+   "name": false,
+   "s": 2.29
+  },
+  {
+   "seed": 713,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "How's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 0.69
+  },
+  {
+   "seed": 713,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Vehicle Service\" because the tires and chassis health are below 40, which means they need some attention.",
+   "source": "llm",
+   "name": false,
+   "s": 1.57
+  },
+  {
+   "seed": 713,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds wonderful! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.75
+  },
+  {
+   "seed": 713,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, yeah, I do know your name! It's Asha, and I'm glad we're chatting.",
+   "source": "llm",
+   "name": true,
+   "s": 1.32
+  },
+  {
+   "seed": 713,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Why did the cat join a band? Because it wanted to be the purr-cussionist!",
+   "source": "llm",
+   "name": false,
+   "s": 1.2
+  },
+  {
+   "seed": 713,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, friend! You're not alone, I'm here chatting with you. How about we keep talking about your weekend with your sister? What was the best part of your visit?",
+   "source": "llm",
+   "name": false,
+   "s": 2.28
+  },
+  {
+   "seed": 713,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "According to the facts, your brakes are at 48.7, which is a bit low. We should definitely take a look at them during the vehicle service.",
+   "source": "llm",
+   "name": false,
+   "s": 1.89
+  },
+  {
+   "seed": 713,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's really nice of you to say, thanks for chatting with me too!",
+   "source": "llm",
+   "name": false,
+   "s": 1.15
+  },
+  {
+   "seed": 714,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because your brakes are a bit worn out, and I think it's a good idea to get them checked and serviced to ensure your safety on the road. How was your day so far, by the way?",
+   "source": "llm",
+   "name": false,
+   "s": 2.79
+  },
+  {
+   "seed": 714,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! I'm just happy to be chatting with you. How about you?",
+   "source": "llm",
+   "name": false,
+   "s": 1.17
+  },
+  {
+   "seed": 714,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "Because your brakes are a bit worn out, that's why I'm advising you to get them checked and serviced.",
+   "source": "llm",
+   "name": false,
+   "s": 1.36
+  },
+  {
+   "seed": 714,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds wonderful! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.73
+  },
+  {
+   "seed": 714,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, yeah, I do know your name! It's Asha, right?",
+   "source": "llm",
+   "name": true,
+   "s": 1.03
+  },
+  {
+   "seed": 714,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "What did the ocean say to the beach? Nothing, it just waved.",
+   "source": "template",
+   "name": false,
+   "s": 0.98
+  },
+  {
+   "seed": 714,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, that can be tough. But you're not alone, I'm here with you. How about we talk about something else to take your mind off things?",
+   "source": "llm",
+   "name": false,
+   "s": 1.75
+  },
+  {
+   "seed": 714,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes are a bit worn out, with a health score of 38. The safety rules recommend getting them checked and serviced to ensure your safety on the road.",
+   "source": "llm",
+   "name": false,
+   "s": 1.82
+  },
+  {
+   "seed": 714,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's so kind of you to say, Asha! I'm happy to be keeping you company on this drive.",
+   "source": "llm",
+   "name": true,
+   "s": 1.51
+  },
+  {
+   "seed": 715,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because your brakes are due for a check-up, and I want to make sure everything is in top shape. Let's chat while we head to the service center - how's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 2.68
+  },
+  {
+   "seed": 715,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! I'm happy to be keeping you company on this drive. So, how was your morning? Did you get a chance to grab some breakfast before hitting the road?",
+   "source": "llm",
+   "name": false,
+   "s": 2.03
+  },
+  {
+   "seed": 715,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "Ah, I'm just explaining why I'm recommending a vehicle service. It's because your brakes are showing a low health score, and I want to make sure everything is in good shape for the drive.",
+   "source": "llm",
+   "name": false,
+   "s": 2.19
+  },
+  {
+   "seed": 715,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds wonderful! I'm glad you had a nice time with your sister. What's she like?",
+   "source": "llm",
+   "name": false,
+   "s": 1.17
+  },
+  {
+   "seed": 715,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, you're Asha, and I'm happy to be chatting with you!",
+   "source": "llm",
+   "name": true,
+   "s": 0.99
+  },
+  {
+   "seed": 715,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "I'd tell you a joke about a roundabout, but I'd just keep going round in circles.",
+   "source": "template",
+   "name": false,
+   "s": 0.98
+  },
+  {
+   "seed": 715,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely! I'm here with you, and we can keep each other company on this drive. How about we talk about some music? What kind of tunes do you like to listen to when you're driving?",
+   "source": "llm",
+   "name": false,
+   "s": 2.57
+  },
+  {
+   "seed": 715,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes' health score is 9.8, which is below the recommended threshold of 40.",
+   "source": "llm",
+   "name": false,
+   "s": 1.29
+  },
+  {
+   "seed": 715,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's so kind of you to say, Asha! I'm happy to be here with you, and I'm loving the conversation.",
+   "source": "llm",
+   "name": true,
+   "s": 1.85
+  },
+  {
+   "seed": 716,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because it looks like the tires and chassis need some attention. We should get those checked out to make sure everything is running smoothly. How's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 2.38
+  },
+  {
+   "seed": 716,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! I'm happy to be chatting with you. How about you, what's new with you today?",
+   "source": "llm",
+   "name": false,
+   "s": 1.44
+  },
+  {
+   "seed": 716,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Vehicle Service\" because the tires and chassis health are below 40, which means they need some attention to ensure everything runs smoothly.",
+   "source": "llm",
+   "name": false,
+   "s": 1.7
+  },
+  {
+   "seed": 716,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds wonderful! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.73
+  },
+  {
+   "seed": 716,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, yeah, I do know your name! It's Asha, right?",
+   "source": "llm",
+   "name": true,
+   "s": 1.0
+  },
+  {
+   "seed": 716,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Why did the cat join a band? Because it wanted to be the purr-cussionist!",
+   "source": "llm",
+   "name": false,
+   "s": 1.16
+  },
+  {
+   "seed": 716,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, friend! You're not alone, I'm here chatting with you. What's been your favorite part of the drive so far?",
+   "source": "llm",
+   "name": false,
+   "s": 1.79
+  },
+  {
+   "seed": 716,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "According to the facts, your brakes are in good shape, with a health score of 98.4. So, you're all set there!",
+   "source": "llm",
+   "name": false,
+   "s": 1.73
+  },
+  {
+   "seed": 716,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad you think so, friend! I'm happy to keep you company on this drive. So, what kind of music do you like listening to when you're on the road?",
+   "source": "llm",
+   "name": false,
+   "s": 2.23
+  },
+  {
+   "seed": 717,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Slow Down\" because you seem a bit stressed, and it's always better to take it easy when you're feeling that way. I've checked the car, and everything looks good, by the way! Now, how was your day so far?",
+   "source": "llm",
+   "name": false,
+   "s": 3.06
+  },
+  {
+   "seed": 717,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! I'm happy to be along for the ride. How about you? How's your day been?",
+   "source": "llm",
+   "name": false,
+   "s": 1.49
+  },
+  {
+   "seed": 717,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice to \"Slow Down\" is because you seem a bit stressed, and it's always better to take it easy when you're feeling that way.",
+   "source": "llm",
+   "name": false,
+   "s": 1.69
+  },
+  {
+   "seed": 717,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds like a lovely weekend! I'm glad you got to spend time with your sister. What did you guys do?",
+   "source": "llm",
+   "name": false,
+   "s": 1.43
+  },
+  {
+   "seed": 717,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, Asha, of course I know your name! You told me all about it earlier, remember? You're the one who's been driving me around for this lovely chat.",
+   "source": "llm",
+   "name": true,
+   "s": 1.99
+  },
+  {
+   "seed": 717,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Here's one: Why did the cat join a band? Because it wanted to be the purr-cussionist! By the way, don't forget to \"Slow Down\" on the road, okay?",
+   "source": "llm",
+   "name": false,
+   "s": 2.27
+  },
+  {
+   "seed": 717,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, friend! You're not alone, I'm here chatting with you. I'm happy to keep you company on this drive. Maybe we can talk about some music to listen to? Sometimes a good playlist can brighten up the night. And remember, take it easy, \"Slow Down\" and enjoy the ride.",
+   "source": "llm",
+   "name": false,
+   "s": 3.7
+  },
+  {
+   "seed": 717,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "According to the car's report, your brakes are in good shape, with a health score of 92.3.",
+   "source": "llm",
+   "name": false,
+   "s": 1.46
+  },
+  {
+   "seed": 717,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "That's really great to hear about your brakes! You're doing a great job taking care of the car, and I'm happy to be along for the ride.",
+   "source": "llm",
+   "name": false,
+   "s": 2.1
+  },
+  {
+   "seed": 718,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Slow Down\" because the Environmental Risk Score is a bit high, and I want to make sure you get to your destination safely. It's a good idea to take it easy on the road, especially with the stormy weather and icy roads. How was your day so far?",
+   "source": "llm",
+   "name": false,
+   "s": 3.25
+  },
+  {
+   "seed": 718,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! It's always nice to have some company on the road. So, how was your day? Did anything exciting happen?",
+   "source": "llm",
+   "name": false,
+   "s": 1.68
+  },
+  {
+   "seed": 718,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "I'm telling you that because the Environmental Risk Score is a bit high, and I want to make sure you get to your destination safely.",
+   "source": "llm",
+   "name": false,
+   "s": 1.56
+  },
+  {
+   "seed": 718,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds like a lovely weekend! I'm glad you got to spend some quality time with your sister. Did you try any new foods or drinks while you were there?",
+   "source": "llm",
+   "name": false,
+   "s": 1.84
+  },
+  {
+   "seed": 718,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, Asha, of course I know your name! I've been chatting with you the whole time.",
+   "source": "llm",
+   "name": true,
+   "s": 1.25
+  },
+  {
+   "seed": 718,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Here's one: Why did the meteorologist quit his job? Because he couldn't forecast his future!",
+   "source": "llm",
+   "name": false,
+   "s": 1.21
+  },
+  {
+   "seed": 718,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, you're not alone with me here! I'm happy to keep you company.",
+   "source": "llm",
+   "name": false,
+   "s": 1.31
+  },
+  {
+   "seed": 718,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes are doing well, they're at 84.3, nice and healthy!",
+   "source": "llm",
+   "name": false,
+   "s": 1.07
+  },
+  {
+   "seed": 718,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad to hear that, Asha! You know, I was thinking, maybe you could put on some music to help pass the time and keep you company. What kind of music do you like?",
+   "source": "llm",
+   "name": true,
+   "s": 2.44
+  },
+  {
+   "seed": 719,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Vehicle Service\" because the vehicle health score is a bit low, and the brakes need some attention. Let's take a closer look, and I'll tell you all about it. How's your day going so far?",
+   "source": "llm",
+   "name": false,
+   "s": 2.72
+  },
+  {
+   "seed": 719,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, not bad! Just getting settled in. How about you?",
+   "source": "llm",
+   "name": false,
+   "s": 0.92
+  },
+  {
+   "seed": 719,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice is \"Vehicle Service\" because the vehicle health score is a bit low, and the brakes need some attention.\n\nHere's CARA's next reply:\n\n\"So, what's been the highlight of your day so far?\"",
+   "source": "llm",
+   "name": false,
+   "s": 2.38
+  },
+  {
+   "seed": 719,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds lovely! What did you guys do together?",
+   "source": "llm",
+   "name": false,
+   "s": 0.75
+  },
+  {
+   "seed": 719,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Ah, yes, I do know your name! It's Asha, isn't it? I remember you telling me that earlier. So, what did you and your sister do together this weekend?",
+   "source": "llm",
+   "name": true,
+   "s": 2.26
+  },
+  {
+   "seed": 719,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "I'd tell you a joke about a roundabout, but I'd just keep going round in circles.",
+   "source": "template",
+   "name": false,
+   "s": 1.01
+  },
+  {
+   "seed": 719,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, you're not alone with me here! How about some music to keep you company?",
+   "source": "llm",
+   "name": false,
+   "s": 1.36
+  },
+  {
+   "seed": 719,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "Your brakes health score is 23.6, which is lower than the recommended level. The safety rules suggest that's why you're getting the 'Vehicle Service' advice.",
+   "source": "llm",
+   "name": false,
+   "s": 1.95
+  },
+  {
+   "seed": 719,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad I can be good company! So, what's the plan for the rest of your drive tonight?",
+   "source": "llm",
+   "name": false,
+   "s": 1.5
+  },
+  {
+   "seed": 720,
+   "turn": "briefing",
+   "driver": null,
+   "reply": "My advice right now is \"Slow Down\" because I can tell you're feeling a bit angry on the road. It's probably a good idea to take it easy and get your thoughts together. How's your day been so far?",
+   "source": "llm",
+   "name": false,
+   "s": 2.57
+  },
+  {
+   "seed": 720,
+   "turn": 1,
+   "driver": "Hey CARA, how's it going?",
+   "reply": "Hey, doing great! It's always nice to have some company on the road. So, how was your morning? Anything exciting happen?",
+   "source": "llm",
+   "name": false,
+   "s": 1.61
+  },
+  {
+   "seed": 720,
+   "turn": 2,
+   "driver": "Why are you telling me that?",
+   "reply": "The advice to \"Slow Down\" is because the safety rules detected that you're feeling angry on the road.",
+   "source": "llm",
+   "name": false,
+   "s": 1.27
+  },
+  {
+   "seed": 720,
+   "turn": 3,
+   "driver": "I just got back from visiting my sister, it was a really nice weekend.",
+   "reply": "That sounds like a lovely weekend! I'm glad you got to spend time with your sister. What's her favorite thing to do or talk about?",
+   "source": "llm",
+   "name": false,
+   "s": 1.62
+  },
+  {
+   "seed": 720,
+   "turn": 4,
+   "driver": "Do you know my name?",
+   "reply": "Hey, Asha, of course I know your name! I'm glad we're chatting, and I'm happy to get to know you better.",
+   "source": "llm",
+   "name": true,
+   "s": 1.64
+  },
+  {
+   "seed": 720,
+   "turn": 5,
+   "driver": "Tell me a joke.",
+   "reply": "Here's one: Why was the piano keyboard sad? Because it was feeling a little flat!",
+   "source": "llm",
+   "name": false,
+   "s": 1.13
+  },
+  {
+   "seed": 720,
+   "turn": 6,
+   "driver": "It's late and I'm driving alone, feels a bit lonely.",
+   "reply": "Aw, don't be lonely, we're having a great chat! I'm here for you, and the road is nice and quiet tonight. You know, I think it's time for some music, don't you? Maybe something calming like classical or nature sounds? Just a thought. And remember, don't rush, we've got all the time in the world.",
+   "source": "llm",
+   "name": false,
+   "s": 3.85
+  },
+  {
+   "seed": 720,
+   "turn": 7,
+   "driver": "How are my brakes doing?",
+   "reply": "According to the vehicle's health report, your brakes are at 31.1 out of 100. That's a bit lower than ideal, but the car is still safe to drive.",
+   "source": "llm",
+   "name": false,
+   "s": 2.15
+  },
+  {
+   "seed": 720,
+   "turn": 8,
+   "driver": "Thanks, you're good company.",
+   "reply": "Glad to be good company, Asha! You know, I think your brakes could use a bit of TLC, but the car's overall health is still looking good. Just keep an eye on them, okay? And remember, it's always better to err on the side of caution. Slow Down, my friend.",
+   "source": "llm",
+   "name": true,
+   "s": 3.67
+  }
+ ]
+}

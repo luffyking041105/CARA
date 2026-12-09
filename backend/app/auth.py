@@ -178,6 +178,31 @@ class SupabaseAuth:
         self.create_user(login_id, password)
         return self.login(login_id, password)
 
+    def change_password(self, user: dict, current: str, new: str) -> dict:
+        """Change a signed-in driver's password after checking the current one. Returns a fresh session.
+        A wrong current password is 403 (not 401), so the app does not treat it as an ended session."""
+        check_password(new)
+        if new == current:
+            raise AuthError("The new password is the same as the current one.", 422)
+        try:
+            self.login(user["login_id"], current)
+        except AuthError as e:
+            if e.status == 401:
+                raise AuthError("Your current password is not right.", 403) from None
+            raise
+        self._require()
+        headers = {"apikey": self._key, "Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
+        try:
+            r = self._client.put(f"{self.url}/auth/v1/admin/users/{user['id']}", headers=headers,
+                                 json={"password": new})
+        except httpx.HTTPError as e:
+            raise AuthError(f"Could not reach the sign-in service: {type(e).__name__}", 502) from None
+        if r.status_code == 422 and "password" in r.text.lower():
+            raise AuthError("That password is too weak. Use at least 8 characters.", 422)
+        if r.status_code >= 400:
+            raise AuthError(f"Could not change the password (sign-in service returned {r.status_code}).", 502)
+        return self.login(user["login_id"], new)
+
     # ------------------------------------------------------------ admin (secret key; used by register and scripts)
     def create_user(self, login_id: str, password: str) -> dict:
         """Create a confirmed account (no e-mail verification)."""

@@ -54,6 +54,15 @@ class FakeGoTrue:
             assert body["email_confirm"] is True                       # no e-mail verification
             self.accounts[body["email"]] = body["password"]
             return httpx.Response(200, json={"id": "u-new", "email": body["email"]})
+        if path.startswith("/auth/v1/admin/users/") and request.method == "PUT":
+            if request.headers.get("authorization") != f"Bearer {KEY}":
+                return httpx.Response(403, json={"msg": "not admin"})
+            uid = path.rsplit("/", 1)[1]
+            email = "testdriver@cara.test" if uid == "u-1" else None
+            if email is None:
+                return httpx.Response(404, json={"msg": "user not found"})
+            self.accounts[email] = json.loads(request.content)["password"]
+            return httpx.Response(200, json={"id": uid, "email": email})
         if path == "/auth/v1/token" and params.get("grant_type") == "password":
             body = json.loads(request.content)
             ok = self.accounts.get(body["email"]) == body["password"]
@@ -76,6 +85,27 @@ def auth_with(fake: FakeGoTrue) -> SupabaseAuth:
 
 
 class TestSupabaseAuth(unittest.TestCase):
+    def test_change_password(self):
+        fake = FakeGoTrue()
+        auth = auth_with(fake)
+        me = {"id": "u-1", "login_id": "testdriver"}
+        with self.assertRaises(AuthError) as cm:
+            auth.change_password(me, "wrong", "new-password-1")
+        self.assertEqual(cm.exception.status, 403)           # not 401: the app must not sign the driver out
+        with self.assertRaises(AuthError) as cm:
+            auth.change_password(me, "right-password", "short")
+        self.assertEqual(cm.exception.status, 422)
+        with self.assertRaises(AuthError) as cm:
+            auth.change_password(me, "right-password", "right-password")
+        self.assertEqual(cm.exception.status, 422)
+        self.assertEqual(fake.accounts["testdriver@cara.test"], "right-password")   # nothing changed so far
+        s = auth.change_password(me, "right-password", "new-password-1")
+        self.assertEqual(s["access_token"], "acc")
+        self.assertEqual(fake.accounts["testdriver@cara.test"], "new-password-1")
+        with self.assertRaises(AuthError):
+            auth.login("testdriver", "right-password")
+        auth.login("testdriver", "new-password-1")
+
     def test_login_id_mapping(self):
         self.assertEqual(login_email(" TestDriver "), "testdriver@cara.test")
         for bad in ("", "ab", "has space", "x@y.com", "a" * 40):
@@ -229,6 +259,20 @@ class TestAccountApi(unittest.TestCase):
         r = self.client.post("/auth/register", json={"login_id": "another2", "password": "long-enough"})
         self.assertEqual(r.status_code, 429)                                           # 3 attempts per window used up
         m.SIGNUP_LIMIT.__init__(limit=5, window_s=600)
+
+    def test_change_password_route(self):
+        app.state.auth = auth_with(FakeGoTrue())
+        H = {"Authorization": "Bearer acc"}
+        body = {"current_password": "right-password", "new_password": "brand-new-pass"}
+        self.assertEqual(self.client.post("/me/password", json=body).status_code, 401)          # signed in only
+        r = self.client.post("/me/password", headers=H, json={**body, "current_password": "nope"})
+        self.assertEqual((r.status_code, r.json()["detail"]), (403, "Your current password is not right."))
+        self.assertEqual(self.client.post("/me/password", headers=H, json={**body, "new_password": "short"}).status_code, 422)
+        r = self.client.post("/me/password", headers=H, json=body)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["user"]["login_id"], "testdriver")
+        self.assertEqual(self.client.post("/auth/login", json={"login_id": "testdriver",
+                                                               "password": "brand-new-pass"}).status_code, 200)
 
     def test_profile_needs_sign_in(self):
         self.assertEqual(self.client.get("/me").status_code, 401)

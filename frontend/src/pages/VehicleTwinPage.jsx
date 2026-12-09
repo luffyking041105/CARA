@@ -8,6 +8,7 @@ import DiagnosticStatus from '../components/vehicle/DiagnosticStatus';
 import VehicleFooter from '../components/vehicle/VehicleFooter';
 import StatusTag from '../components/common/StatusTag';
 import LiveSourceBar from '../components/common/LiveSourceBar';
+import ModelExplanation from '../components/common/ModelExplanation';
 import { useLiveTwin } from '../context/LiveTwinContext';
 import { useCaraVoice } from '../context/CaraVoiceContext';
 
@@ -16,6 +17,41 @@ const HOTSPOT_FOR = {
   'vehicle.brakes': 'hotspotBrakes', 'vehicle.tires': 'hotspotChassis',
 };
 import { liveDiagnostics, liveHotspots, liveSubsystems, liveVehicleKpis } from '../utils/liveAdapters';
+
+const COMPONENT_NAME = { battery: 'Battery', engine: 'Engine', brakes: 'Brakes', tires: 'Tyres' };
+
+// One "why" panel with a tab per model-based component (backend mode only).
+function VehicleExplanations({ snapshot, focusTarget }) {
+  const keys = Object.keys(COMPONENT_NAME).filter((k) => snapshot.vehicle.components[k]?.attribution);
+  const [tab, setTab] = useState(keys[0]);
+  useEffect(() => {
+    const k = focusTarget?.startsWith('vehicle.') && focusTarget.slice(8);
+    if (k && keys.includes(k)) setTab(k);
+  }, [focusTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!keys.length) return null;
+  const current = keys.includes(tab) ? tab : keys[0];
+  const c = snapshot.vehicle.components[current];
+  return (
+    <section className="mb-8 p-space-lg rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Component">
+        {keys.map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={k === current}
+            onClick={() => setTab(k)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              k === current ? 'bg-primary/15 text-primary border-primary/40' : 'text-on-surface-variant border-outline-variant hover:text-on-surface'
+            }`}
+          >
+            {COMPONENT_NAME[k]}
+          </button>
+        ))}
+      </div>
+      <ModelExplanation attribution={c.attribution} subject={`${COMPONENT_NAME[current]} (${c.model})`} />
+    </section>
+  );
+}
 
 export default function VehicleTwinPage() {
   const { live, loading, newScenario } = useLiveTwin();
@@ -83,6 +119,8 @@ export default function VehicleTwinPage() {
             <SubsystemHealthCard key={s.id} {...s} />
           ))}
         </section>
+
+        {live && <VehicleExplanations snapshot={live} focusTarget={focus?.target} />}
 
         {/* Trend svg and Diagnostic status */}
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 mb-8">

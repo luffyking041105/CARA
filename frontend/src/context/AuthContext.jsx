@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { configureAuth, deleteAvatar, getMe, postLogin, postLogout, postRefresh, postRegister, putAvatar, putMe } from '../api/caraApi';
+import { configureAuth, deleteAvatar, getMe, postChangePassword, postLogin, postLogout, postRefresh, postRegister, putAvatar, putMe } from '../api/caraApi';
 
 // Who is signed in, and their profile (display name, vehicle name, avatar photo, settings).
 //
@@ -112,6 +112,16 @@ export function AuthProvider({ children }) {
     [setSession],
   );
 
+  // The current password is checked on the server; the new session it returns replaces the old one.
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) => {
+      const s = await postChangePassword({ currentPassword, newPassword });
+      setSession(s);
+      return s;
+    },
+    [setSession],
+  );
+
   const logout = useCallback(async () => {
     const s = sessionRef.current;
     signedOutByUser.current = true;
@@ -154,6 +164,7 @@ export function AuthProvider({ children }) {
       wasSignedOutByUser: () => signedOutByUser.current,
       login,
       register,
+      changePassword,
       logout,
       reloadProfile: loadProfile,
       updateProfile,
@@ -161,7 +172,7 @@ export function AuthProvider({ children }) {
       uploadAvatar,
       removeAvatar,
     };
-  }, [session, profile, profileError, login, register, logout, loadProfile, updateProfile, saveSettings, uploadAvatar, removeAvatar]);
+  }, [session, profile, profileError, login, register, changePassword, logout, loadProfile, updateProfile, saveSettings, uploadAvatar, removeAvatar]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
