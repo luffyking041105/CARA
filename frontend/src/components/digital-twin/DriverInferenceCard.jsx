@@ -1,5 +1,7 @@
+import { useAuth } from '../../context/AuthContext';
 // `live` (optional): backend wellness-model result { score, dashoffset, desc, confidence }; replaces the sample values.
 export default function DriverInferenceCard({ data: sample, live = null }) {
+  const { displayName } = useAuth();
   const data = live ? { ...sample, ...live } : sample;
   return (
     <div data-cara-focus="driver.wellness" className="flex-1 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-outline-variant/20 relative overflow-hidden">
@@ -36,7 +38,7 @@ export default function DriverInferenceCard({ data: sample, live = null }) {
       </div>
       <div className="text-xs text-on-surface-variant pt-2 border-t border-outline-variant/20 flex items-center justify-between">
         <span>Driver Profile</span>
-        <span className="text-on-surface font-medium">Demo Driver</span>
+        <span className="text-on-surface font-medium truncate">{displayName}</span>
       </div>
     </div>
   );

@@ -117,7 +117,7 @@ export default function DriverTwinPage() {
 
   return (
     <div className="flex flex-col w-full gap-space-lg">
-      <LiveSourceBar backendNote="Mood is self-reported; driving behaviour comes from a recorded VED trip; the wellness class is the M11 model's output. The hologram and trend stay illustrative." />
+      <LiveSourceBar backendNote="Mood is self-reported; driving behaviour comes from a recorded VED trip; the wellness class is the M11 model's output. The portrait is your profile photo (never analysed); the trend stays illustrative." />
       <DriverHeader live={!!live} model={driver?.model ?? null} />
       <DriverStateSelector selectedKey={selectedKey} onSelect={handleStateChange} live={!!live} busy={loading} />
 
@@ -138,7 +138,7 @@ export default function DriverTwinPage() {
           <MetricCard {...cards[0]} />
         </div>
 
-        <DriverHologram data={data} />
+        <DriverHologram data={data} live={!!live} />
 
         <div className="lg:col-span-6 min-[1400px]:col-span-3 flex flex-col gap-space-md">
           <MetricCard {...cards[1]} />
