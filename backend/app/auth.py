@@ -6,8 +6,9 @@ Supabase who it belongs to.
 
 Login IDs: drivers sign in with a short ID such as `testdriver`. Supabase Auth needs an e-mail address, so the ID is
 mapped to `<id>@cara.test` (`.test` is a reserved domain: no mail can ever be sent there). Test accounts are created
-with `python backend/scripts/create_test_user.py`, already confirmed, so no e-mail verification is involved. This is a
-research-prototype choice, documented as such: there is no public sign-up, password reset or e-mail verification.
+with `python backend/scripts/create_test_user.py`, or by drivers themselves on the sign-in page (POST /auth/register).
+Both create the account already confirmed, so no e-mail verification is involved. This is a research-prototype choice,
+documented as such: there is no e-mail verification or password reset. Sign-up is rate-limited per client address.
 """
 
 from __future__ import annotations
@@ -38,6 +39,38 @@ def login_email(login_id: str) -> str:
     if not LOGIN_ID_RE.match(lid):
         raise AuthError("Login ID must be 3-32 characters: letters, digits, dot, dash or underscore.", 401)
     return f"{lid}@{LOGIN_DOMAIN}"
+
+
+PASSWORD_MIN = 8
+
+
+def check_password(password: str) -> None:
+    if len(password or "") < PASSWORD_MIN:
+        raise AuthError(f"Password must be at least {PASSWORD_MIN} characters.", 422)
+    if len(password) > 72:
+        raise AuthError("Password must be at most 72 characters.", 422)
+
+
+class RateLimiter:
+    """At most `limit` events per `window_s` seconds per key (here: per client address). In memory, per process."""
+
+    def __init__(self, limit: int, window_s: float):
+        self.limit, self.window_s = limit, window_s
+        self._events: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def hit(self, key: str) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            recent = [t for t in self._events.get(key, []) if now - t < self.window_s]
+            if len(recent) >= self.limit:
+                self._events[key] = recent
+                return False
+            recent.append(now)
+            self._events[key] = recent
+            if len(self._events) > 10_000:
+                self._events.clear()
+            return True
 
 
 def login_id_from_email(email: str | None) -> str:
@@ -135,15 +168,29 @@ class SupabaseAuth:
             self._cache[key] = (now + TOKEN_CACHE_S, user)
         return user
 
-    # ------------------------------------------------------------ admin (scripts only, never an API route)
+    def register(self, login_id: str, password: str) -> dict:
+        """Create a confirmed account and sign it in. Raises AuthError 409 if the login ID is taken."""
+        try:
+            login_email(login_id)
+        except AuthError as e:
+            raise AuthError(str(e), 422) from None
+        check_password(password)
+        self.create_user(login_id, password)
+        return self.login(login_id, password)
+
+    # ------------------------------------------------------------ admin (secret key; used by register and scripts)
     def create_user(self, login_id: str, password: str) -> dict:
-        """Create a confirmed account (no e-mail verification). Used by scripts/create_test_user.py."""
+        """Create a confirmed account (no e-mail verification)."""
         self._require()
         email = login_email(login_id)
         headers = {"apikey": self._key, "Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
         r = self._client.post(f"{self.url}/auth/v1/admin/users", headers=headers,
                               json={"email": email, "password": password, "email_confirm": True,
                                     "user_metadata": {"login_id": login_id.strip().lower()}})
+        if r.status_code == 422 and ("exists" in r.text or "registered" in r.text):
+            raise AuthError("That login ID is already taken. Choose another one.", 409)
+        if r.status_code == 422 and "password" in r.text.lower():
+            raise AuthError("That password is too weak. Use at least 8 characters.", 422)
         if r.status_code >= 400:
-            raise AuthError(f"Could not create the user ({r.status_code}): {r.text[:200]}", r.status_code)
+            raise AuthError(f"Could not create the account (sign-in service returned {r.status_code}).", 502)
         return r.json()

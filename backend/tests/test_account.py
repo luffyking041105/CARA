@@ -38,16 +38,28 @@ class FakeGoTrue:
 
     def __init__(self):
         self.requests = []
+        self.accounts = {"testdriver@cara.test": "right-password"}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         path, params = request.url.path, dict(request.url.params)
         user = {"id": "u-1", "email": "testdriver@cara.test", "created_at": "2026-12-09T10:00:00Z"}
         session = {"access_token": "acc", "refresh_token": "ref", "expires_in": 3600, "user": user}
+        if path == "/auth/v1/admin/users" and request.method == "POST":
+            body = json.loads(request.content)
+            if request.headers.get("authorization") != f"Bearer {KEY}":
+                return httpx.Response(403, json={"msg": "not admin"})
+            if body["email"] in self.accounts:
+                return httpx.Response(422, json={"code": "email_exists", "msg": "already been registered"})
+            assert body["email_confirm"] is True                       # no e-mail verification
+            self.accounts[body["email"]] = body["password"]
+            return httpx.Response(200, json={"id": "u-new", "email": body["email"]})
         if path == "/auth/v1/token" and params.get("grant_type") == "password":
             body = json.loads(request.content)
-            ok = body == {"email": "testdriver@cara.test", "password": "right-password"}
-            return httpx.Response(200, json=session) if ok else httpx.Response(400, json={"error": "invalid_grant"})
+            ok = self.accounts.get(body["email"]) == body["password"]
+            sess = {**session, "user": {**user, "id": "u-1" if body["email"].startswith("testdriver@") else "u-new",
+                                        "email": body["email"]}}
+            return httpx.Response(200, json=sess) if ok else httpx.Response(400, json={"error": "invalid_grant"})
         if path == "/auth/v1/token" and params.get("grant_type") == "refresh_token":
             ok = json.loads(request.content) == {"refresh_token": "ref"}
             return httpx.Response(200, json=session) if ok else httpx.Response(400, json={"error": "invalid_grant"})
@@ -89,6 +101,23 @@ class TestSupabaseAuth(unittest.TestCase):
         with self.assertRaises(AuthError):
             auth.user("bad")
         self.assertNotIn(KEY, str(fake.requests[-1].headers.get("authorization")))
+
+    def test_register(self):
+        auth = auth_with(FakeGoTrue())
+        s = auth.register("New.Driver", "long-enough")
+        self.assertEqual(s["user"]["login_id"], "new.driver")
+        self.assertEqual(auth.login("new.driver", "long-enough")["user"]["login_id"], "new.driver")
+        cases = [("testdriver", "long-enough", 409), ("ab", "long-enough", 422), ("bad id", "long-enough", 422),
+                 ("okay_id", "short", 422), ("okay_id", "x" * 73, 422)]
+        for lid, pw, status in cases:
+            with self.assertRaises(AuthError) as cm:
+                auth.register(lid, pw)
+            self.assertEqual(cm.exception.status, status, (lid, cm.exception))
+
+    def test_rate_limiter(self):
+        from app.auth import RateLimiter
+        rl = RateLimiter(2, 60)
+        self.assertEqual([rl.hit("a"), rl.hit("a"), rl.hit("a"), rl.hit("b")], [True, True, False, True])
 
     def test_disabled(self):
         with self.assertRaises(AuthError) as cm:
@@ -181,6 +210,25 @@ class TestAccountApi(unittest.TestCase):
         self.assertEqual(self.client.post("/auth/refresh", json={"refresh_token": "old"}).status_code, 401)
         self.assertEqual(self.client.get("/me", headers={"Authorization": "Bearer acc"}).json()["login_id"], "testdriver")
         self.assertEqual(self.client.post("/auth/logout", headers={"Authorization": "Bearer acc"}).json(), {"signed_out": True})
+
+    def test_register_route(self):
+        import app.main as m
+        app.state.auth = auth_with(FakeGoTrue())
+        m.SIGNUP_LIMIT.__init__(limit=3, window_s=600)                 # fresh limiter for this test
+        r = self.client.post("/auth/register", json={"login_id": "asha_k", "password": "long-enough",
+                                                     "display_name": "  Asha  "})
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(r.json()["user"]["login_id"], "asha_k")
+        self.assertEqual(self.fake.profiles["u-new"]["display_name"], "Asha")          # profile created with the name
+        r = self.client.post("/auth/register", json={"login_id": "testdriver", "password": "long-enough"})
+        self.assertEqual((r.status_code, r.json()["detail"]), (409, "That login ID is already taken. Choose another one."))
+        self.assertEqual(self.client.post("/auth/register", json={"login_id": "zz", "password": "long-enough"}).status_code, 422)
+        self.assertEqual(self.client.post("/auth/register", json={"login_id": "ok_id", "password": "short"}).status_code, 422)
+        # invalid inputs are refused by validation before they count; 2 attempts counted so far
+        self.assertEqual(self.client.post("/auth/register", json={"login_id": "another1", "password": "long-enough"}).status_code, 201)
+        r = self.client.post("/auth/register", json={"login_id": "another2", "password": "long-enough"})
+        self.assertEqual(r.status_code, 429)                                           # 3 attempts per window used up
+        m.SIGNUP_LIMIT.__init__(limit=5, window_s=600)
 
     def test_profile_needs_sign_in(self):
         self.assertEqual(self.client.get("/me").status_code, 401)

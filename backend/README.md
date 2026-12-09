@@ -31,6 +31,7 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/assess` | Full assessment: three twins → decision engine → snapshot + `explanation_facts` for the LLM |
 | GET | `/demo/options`, `/demo/snapshot` | End-to-end demo on real NASA / VED records and the labelled synthetic wear data |
 | POST | `/explain` | Plain-language explanation of a decision from its `explanation_facts` (Llama 3, checked) |
+| POST | `/auth/register` | Create an account (login ID + password, optional name; no e-mail verification) and sign in. 5 per address per 10 min |
 | POST | `/auth/login`, `/auth/refresh`, `/auth/logout` | Sign in with a login ID and password (Supabase Auth); refresh or end the session |
 | GET / PUT | `/me` | **Signed in.** The driver's profile: display name, vehicle name, settings |
 | PUT / DELETE | `/me/avatar` | **Signed in.** Upload (PNG / JPEG / WebP data URL, checked, max 280 KB) or remove the avatar photo |
@@ -51,11 +52,12 @@ then has `"storage": {"stored": true, "id": ..., "owner": "<login id>"}`.
 
 ## Sign-in and test accounts
 
-Drivers sign in with a **login ID and password only**: no e-mail verification and no public sign-up (research
-prototype). Passwords are stored and checked by **Supabase Auth**; the API never sees a password hash. A login ID such
+Drivers sign in with a **login ID and password only**, and can create their own account on the sign-in page
+("Create account", `POST /auth/register`). There is no e-mail verification and no password reset (research
+prototype). Sign-up is rate-limited to 5 new accounts per client address per 10 minutes. Passwords are stored and checked by **Supabase Auth**; the API never sees a password hash. A login ID such
 as `testdriver` is mapped to the address `testdriver@cara.test` (`.test` is reserved, so no mail can ever go there).
 
-Create a test account (already confirmed) from the repository root:
+Test accounts can also be created (already confirmed) from the repository root:
 
 ```
 python backend/scripts/create_test_user.py <login-id>        # asks for the password (min 8 characters)

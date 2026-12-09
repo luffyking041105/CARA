@@ -210,3 +210,10 @@ class LoginIn(Strict):
 
 class RefreshIn(Strict):
     refresh_token: str = Field(..., min_length=1, max_length=2048)
+
+
+class RegisterIn(Strict):
+    login_id: str = Field(..., min_length=3, max_length=32,
+                          description="3-32 characters: letters, digits, dot, dash or underscore")
+    password: str = Field(..., min_length=8, max_length=72)
+    display_name: str | None = Field(None, max_length=60)

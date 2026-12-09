@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { configureAuth, deleteAvatar, getMe, postLogin, postLogout, postRefresh, putAvatar, putMe } from '../api/caraApi';
+import { configureAuth, deleteAvatar, getMe, postLogin, postLogout, postRefresh, postRegister, putAvatar, putMe } from '../api/caraApi';
 
 // Who is signed in, and their profile (display name, vehicle name, avatar photo, settings).
 //
@@ -35,6 +35,9 @@ export function AuthProvider({ children }) {
   const [profileError, setProfileError] = useState(null);
   const sessionRef = useRef(session);
   const refreshing = useRef(null);
+  // True after the driver pressed Sign out: the next sign-in starts at the Overview, not at the page they left
+  // (which may belong to the previous driver). An expired session still returns the driver to where they were.
+  const signedOutByUser = useRef(false);
 
   const setSession = useCallback((s) => {
     sessionRef.current = s;
@@ -91,6 +94,18 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (loginId, password) => {
       const s = await postLogin(loginId.trim(), password);
+      signedOutByUser.current = false;
+      setSession(s);
+      return s;
+    },
+    [setSession],
+  );
+
+  // New account (login ID + password, no e-mail verification); the driver is signed in straight away.
+  const register = useCallback(
+    async ({ loginId, password, displayName }) => {
+      const s = await postRegister({ loginId: loginId.trim().toLowerCase(), password, displayName: displayName?.trim() });
+      signedOutByUser.current = false;
       setSession(s);
       return s;
     },
@@ -99,6 +114,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     const s = sessionRef.current;
+    signedOutByUser.current = true;
     signOutLocal();
     if (s) await postLogout(s.access_token);
   }, [signOutLocal]);
@@ -135,7 +151,9 @@ export function AuthProvider({ children }) {
       displayName: profile?.display_name || loginId || 'Driver',
       vehicleName: profile?.vehicle_name || 'CARA Demo EV',
       avatarUrl: profile?.avatar_data_url || null,
+      wasSignedOutByUser: () => signedOutByUser.current,
       login,
+      register,
       logout,
       reloadProfile: loadProfile,
       updateProfile,
@@ -143,7 +161,7 @@ export function AuthProvider({ children }) {
       uploadAvatar,
       removeAvatar,
     };
-  }, [session, profile, profileError, login, logout, loadProfile, updateProfile, saveSettings, uploadAvatar, removeAvatar]);
+  }, [session, profile, profileError, login, register, logout, loadProfile, updateProfile, saveSettings, uploadAvatar, removeAvatar]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

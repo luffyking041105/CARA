@@ -30,7 +30,7 @@ from cara_core.random_scenario import random_scenario
 from . import schemas as s
 from . import services, settings
 from . import profiles
-from .auth import AuthError, SupabaseAuth
+from .auth import AuthError, RateLimiter, SupabaseAuth
 from .conversation import Conversation
 from .explainer import Explainer
 from .storage import StorageError, SupabaseStore, load_env_file
@@ -344,6 +344,25 @@ def journey_insights(days: int = Query(30, ge=1, le=365), user: dict = Depends(c
 def login(body: s.LoginIn):
     """Sign in with a login ID and password (checked by Supabase Auth). Returns the session tokens."""
     return app.state.auth.login(body.login_id, body.password)
+
+
+SIGNUP_LIMIT = RateLimiter(limit=5, window_s=600)        # new accounts per client address per 10 minutes
+
+
+@app.post("/auth/register", tags=["account"], status_code=201)
+def register(body: s.RegisterIn, request: Request):
+    """Create a new driver account (login ID + password, no e-mail verification) and sign it in."""
+    if not SIGNUP_LIMIT.hit(request.client.host if request.client else "unknown"):
+        raise AuthError("Too many new accounts from this device. Wait a few minutes and try again.", 429)
+    session = app.state.auth.register(body.login_id, body.password)
+    user = session["user"]
+    if app.state.store.enabled:
+        name = " ".join((body.display_name or "").split())
+        try:
+            app.state.store.upsert_profile(user["id"], {"login_id": user["login_id"], "display_name": name})
+        except StorageError as e:
+            log.warning("profile for new account not saved: %s", e)   # the account works; the profile can be saved later
+    return session
 
 
 @app.post("/auth/refresh", tags=["account"])

@@ -122,6 +122,13 @@ export const getInsights = (days = 30, opts) => request(`/insights?days=${days}`
 // ---------------------------------------------------------------- account (sign-in, profile, avatar)
 export const postLogin = (loginId, password) =>
   request('/auth/login', { method: 'POST', body: { login_id: loginId, password }, anonymous: true });
+export const postRegister = ({ loginId, password, displayName }) =>
+  request('/auth/register', {
+    method: 'POST',
+    body: { login_id: loginId, password, ...(displayName ? { display_name: displayName } : {}) },
+    anonymous: true,
+    timeoutMs: 30000,
+  });
 export const postRefresh = (refreshToken) =>
   request('/auth/refresh', { method: 'POST', body: { refresh_token: refreshToken }, anonymous: true });
 export const postLogout = (accessToken) =>
