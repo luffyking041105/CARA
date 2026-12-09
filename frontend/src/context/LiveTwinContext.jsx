@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getDemoRandom } from '../api/caraApi';
 import { useApiStatus } from './ApiStatusContext';
 import { useDriverState } from './DriverStateContext';
+import { useAuth } from './AuthContext';
 
 // The CURRENT BACKEND SCENARIO shared by Overview, Vehicle, Driver and Environment Twin screens and the Assistant.
 //   mode 'backend'     -> screens show the backend snapshot (trained models + Table II), labelled as such
@@ -18,6 +19,10 @@ export function LiveTwinProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const tried = useRef(false);
+  // Signed-in drivers with "Save CARA's assessments" on (Settings) get every scenario saved to their own history.
+  const { signedIn, settings, user } = useAuth();
+  const saveRef = useRef(false);
+  saveRef.current = signedIn && settings.auto_save;
 
   const setSnapshot = useCallback(
     (snap) => {
@@ -39,7 +44,7 @@ export function LiveTwinProvider({ children }) {
       setLoading(true);
       setError(null);
       try {
-        const snap = await getDemoRandom(opts);
+        const snap = await getDemoRandom({ store: saveRef.current, ...opts });
         if (id === latest.current) {
           setSnapshot(snap);
           setMode('backend');
@@ -63,12 +68,24 @@ export function LiveTwinProvider({ children }) {
     [load, snapshot],
   );
 
+  // A new driver signing in starts from a fresh scenario (not the previous driver's).
+  const userId = user?.id ?? null;
+  const lastUser = useRef(userId);
   useEffect(() => {
+    if (lastUser.current !== userId) {
+      lastUser.current = userId;
+      tried.current = false;
+      setSnapshotState(null);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!signedIn) return;
     if (status === 'online' && !snapshot && !tried.current) {
       tried.current = true;
-      load();
+      load({ store: false }); // the automatic first scenario of a page load is not saved; ones the driver asks for are
     }
-  }, [status, snapshot, load]);
+  }, [status, snapshot, load, signedIn]);
 
   const online = status === 'online';
   const live = online && mode === 'backend' && snapshot ? snapshot : null;

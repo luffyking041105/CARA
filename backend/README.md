@@ -31,16 +31,41 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/assess` | Full assessment: three twins → decision engine → snapshot + `explanation_facts` for the LLM |
 | GET | `/demo/options`, `/demo/snapshot` | End-to-end demo on real NASA / VED records and the labelled synthetic wear data |
 | POST | `/explain` | Plain-language explanation of a decision from its `explanation_facts` (Llama 3, checked) |
-| GET | `/assessments?limit=` | Most recent stored assessments (summary columns) |
-| GET | `/assessments/{id}` | One stored assessment with its full snapshot |
+| POST | `/auth/login`, `/auth/refresh`, `/auth/logout` | Sign in with a login ID and password (Supabase Auth); refresh or end the session |
+| GET / PUT | `/me` | **Signed in.** The driver's profile: display name, vehicle name, settings |
+| PUT / DELETE | `/me/avatar` | **Signed in.** Upload (PNG / JPEG / WebP data URL, checked, max 280 KB) or remove the avatar photo |
+| GET / DELETE | `/assessments?limit=` | **Signed in.** The driver's own stored assessments; DELETE clears them all |
+| GET | `/assessments/{id}` | **Signed in.** One of the driver's stored assessments with its full snapshot |
+| GET | `/insights?days=` | **Signed in.** Journey Insights: summary of the driver's own stored assessments |
 
-`/assess` and `/demo/snapshot` save their result only when called with `?store=true` (demo rows are flagged
-`is_demo`). The response then has `"storage": {"stored": true, "id": ...}`.
+`/assess`, `/demo/snapshot` and `/demo/random` save their result only when called with `?store=true` (demo rows are
+flagged `is_demo`). With an `Authorization: Bearer <access token>` header the row belongs to that driver. The response
+then has `"storage": {"stored": true, "id": ..., "owner": "<login id>"}`.
 
 **Errors:**
 - 422: invalid input, with the reason (unknown fields are rejected too).
 - 503: a model file is missing (run the training pipeline), or storage is not configured (`/assessments`).
 - 502: Supabase returned an error (`/assessments`). A storage failure never blocks or changes an assessment.
+- 401: sign-in needed, wrong login ID / password, or the session has ended. A token that is sent but invalid is
+  always refused (never silently treated as anonymous).
+
+## Sign-in and test accounts
+
+Drivers sign in with a **login ID and password only**: no e-mail verification and no public sign-up (research
+prototype). Passwords are stored and checked by **Supabase Auth**; the API never sees a password hash. A login ID such
+as `testdriver` is mapped to the address `testdriver@cara.test` (`.test` is reserved, so no mail can ever go there).
+
+Create a test account (already confirmed) from the repository root:
+
+```
+python backend/scripts/create_test_user.py <login-id>        # asks for the password (min 8 characters)
+```
+
+Profiles live in `public.driver_profiles` (migration `20261209120000_driver_profiles.sql`): display name, vehicle
+name, avatar (a 256 × 256 JPEG data URL made in the browser, re-checked by the API: real PNG / JPEG / WebP bytes
+only, no SVG) and settings (voice on/off, voice, speed, pitch, auto-save, explanation default, notification level).
+Row-level security is on for both tables. **Checked live on 2026-12-09:** with the public (anon / publishable) key,
+`driver_profiles` and `assessments` return 0 rows and inserts are refused (401).
 
 ## Explanations (Llama 3 via Ollama, through LangChain)
 
@@ -91,7 +116,9 @@ Tests use a fake Supabase (`tests/test_storage.py`), so no real project is neede
 
 ```
 backend/
-├── app/                     FastAPI service: main.py (endpoints), schemas.py (validation), services.py, settings.py
+├── app/                     FastAPI service: main.py (endpoints), schemas.py (validation), services.py, settings.py,
+│                            auth.py (sign-in via Supabase Auth), profiles.py (profile, avatar, Journey Insights)
+├── scripts/create_test_user.py   creates a confirmed test login (no e-mail verification)
 ├── cara_core/
 │   ├── config.py            VHS / ERS weights, Table II thresholds, model names (mirrored from the frontend)
 │   ├── model_store.py       loads and caches trained model bundles
@@ -109,6 +136,8 @@ backend/
     ├── test_telematics.py         live trip statistics identical to preprocessing on 86 real VED trips
     ├── test_forecast_and_demo.py  battery LSTM inputs = training windows; demos; confidence flags; M12 parity
     ├── test_api.py                every endpoint: valid requests, rejected invalid input, full demo snapshot
+    ├── test_storage.py            Supabase storage (fake PostgREST): owner per row, drivers see only their own rows
+    ├── test_account.py            sign-in (fake Supabase Auth), profile, avatar checks, settings, Journey Insights
     └── js_parity/run_frontend_rules.mjs
 ```
 

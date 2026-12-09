@@ -58,7 +58,7 @@ export default function VehicleTwinPage() {
         <div className="absolute top-96 right-0 w-[500px] h-[300px] bg-secondary-container/15 rounded-full blur-[120px] pointer-events-none"></div>
 
         <div className="relative z-10 mb-6">
-          <LiveSourceBar backendNote="Health, VHS, forecasts and errors below are trained-model outputs on the scenario's records. The 30-day trend stays illustrative." />
+          <LiveSourceBar backendNote="Health, VHS, forecasts and errors below are trained-model outputs on the scenario's records. The 30-day trend shows your stored assessments." />
         </div>
         <VehicleHeader
           resyncing={resyncing}

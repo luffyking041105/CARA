@@ -200,3 +200,13 @@ class ChatIn(Strict):
         if self.mode == "chat" and not any(m.role == "user" for m in self.messages):
             raise ValueError("chat needs at least one driver message")
         return self
+
+
+# ---------------------------------------------------------------- account
+class LoginIn(Strict):
+    login_id: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class RefreshIn(Strict):
+    refresh_token: str = Field(..., min_length=1, max_length=2048)

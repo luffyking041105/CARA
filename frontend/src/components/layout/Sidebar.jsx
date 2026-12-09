@@ -1,14 +1,16 @@
 import { Link, useLocation } from 'react-router-dom';
 import { navItems } from '../../data/navItems';
 import caraLogo from '../../assets/cara-logo-placeholder.svg';
-import avatarNeutral from '../../assets/illustrations/avatar-neutral.svg';
 import { useApiStatus } from '../../context/ApiStatusContext';
+import { useAuth } from '../../context/AuthContext';
+import DriverAvatar from '../common/DriverAvatar';
 
 // Ported from the Stitch export. Only addition: mobile/tablet off-canvas drawer (open/onClose).
 export default function Sidebar({ open = false, onClose = () => {}, inert = false }) {
   const location = useLocation();
   const currentPath = location.pathname;
   const { status: apiStatus } = useApiStatus();
+  const { displayName, vehicleName } = useAuth();
 
   return (
     <aside id="app-sidebar" inert={inert ? '' : undefined} className={`fixed left-0 top-0 h-screen w-72 bg-surface-container-lowest/90 backdrop-blur-2xl z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
@@ -50,17 +52,19 @@ export default function Sidebar({ open = false, onClose = () => {}, inert = fals
 
       <div className="p-space-md">
         <div className="bg-surface-container-low/70 rounded-xl p-space-md flex flex-col gap-space-sm shadow-[0_12px_32px_-4px_rgba(0,0,0,0.45)]">
-          <div className="flex items-center gap-space-sm">
-            <img
-              alt="Demo Driver avatar (illustration)"
-              className="w-8 h-8 rounded-full object-cover"
-              src={avatarNeutral}
-            />
+          <Link
+            to="/profile"
+            onClick={onClose}
+            aria-current={currentPath === '/profile' ? 'page' : undefined}
+            className="flex items-center gap-space-sm rounded-lg -m-1 p-1 hover:bg-surface-container transition-colors"
+          >
+            <DriverAvatar className="w-9 h-9" />
             <div className="flex flex-col min-w-0">
-              <span className="text-xs text-on-surface font-medium truncate">Demo Driver</span>
-              <span className="text-[10px] text-on-surface-variant truncate">CARA Demo EV (2025)</span>
+              <span className="text-xs text-on-surface font-medium truncate">{displayName}</span>
+              <span className="text-[10px] text-on-surface-variant truncate">{vehicleName}</span>
             </div>
-          </div>
+            <span className="material-symbols-outlined text-on-surface-variant text-[18px] ml-auto" aria-hidden="true">chevron_right</span>
+          </Link>
           <div className="flex items-center justify-between pt-2">
             <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Twins</span>
             <span className="flex items-center gap-1.5 text-[10px] text-tertiary">

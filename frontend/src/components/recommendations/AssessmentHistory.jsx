@@ -5,7 +5,7 @@ export default function AssessmentHistory({ rows, state, error, onOpen, onRefres
   return (
     <section className="rounded-2xl bg-surface-container-low border border-surface-container-high/80 p-space-lg flex flex-col gap-space-sm">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base text-on-surface font-semibold">Recommendation history</h2>
+        <h2 className="text-base text-on-surface font-semibold">My recommendation history</h2>
         <button
           type="button"
           onClick={onRefresh}
@@ -16,7 +16,7 @@ export default function AssessmentHistory({ rows, state, error, onOpen, onRefres
         </button>
       </div>
       <p className="text-[11px] text-on-surface-variant">
-        Assessments saved to Supabase by the backend, newest first. Rows marked “demo” were computed on public demonstration records.
+        Your assessments saved to your account (Supabase, through the backend), newest first. Rows marked “demo” were computed on public demonstration records.
       </p>
       {state === 'loading' && <p className="text-xs text-on-surface-variant">Loading…</p>}
       {state === 'error' && <p className="text-xs text-error">{error}</p>}

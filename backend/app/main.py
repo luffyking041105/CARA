@@ -8,11 +8,14 @@ Run from the repository root:
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from datetime import datetime, timedelta, timezone
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -26,9 +29,11 @@ from cara_core.random_scenario import random_scenario
 
 from . import schemas as s
 from . import services, settings
+from . import profiles
+from .auth import AuthError, SupabaseAuth
 from .conversation import Conversation
 from .explainer import Explainer
-from .storage import StorageError, SupabaseStore
+from .storage import StorageError, SupabaseStore, load_env_file
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("cara.api")
@@ -41,6 +46,9 @@ DISCLAIMER = ("CARA is an advisory research prototype. Recommendations come from
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     app.state.store = SupabaseStore.from_env()
+    load_env_file()
+    app.state.auth = SupabaseAuth(os.environ.get("SUPABASE_URL"),
+                                  os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     app.state.explainer = Explainer.from_env()
     app.state.conversation = Conversation.from_env()
     log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
@@ -52,8 +60,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="CARA API", version=settings.API_VERSION, lifespan=lifespan,
               description="Digital twins (vehicle, driver, environment) and the deterministic CARA decision engine. "
                           + DISCLAIMER)
-app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_methods=["GET", "POST"],
-                   allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE"],
+                   allow_headers=["Content-Type", "Authorization"])
 
 
 @app.exception_handler(ValueError)
@@ -66,11 +74,36 @@ async def model_missing(_: Request, exc: ModelNotAvailable):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
+@app.exception_handler(AuthError)
+async def auth_error(_: Request, exc: AuthError):
+    headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
+    return JSONResponse(status_code=exc.status, content={"detail": str(exc)}, headers=headers)
+
+
+# ---------------------------------------------------------------- who is calling
+def _bearer(authorization: str | None) -> str | None:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization[7:].strip() or None
+    return None
+
+
+def optional_user(authorization: str | None = Header(None)) -> dict | None:
+    """The signed-in driver, or None for anonymous calls. A token that is sent but not valid is an error (401), so
+    an expired session is noticed instead of silently saving assessments without an owner."""
+    token = _bearer(authorization)
+    return app.state.auth.user(token) if token else None
+
+
+def current_user(authorization: str | None = Header(None)) -> dict:
+    """The signed-in driver; 401 without a valid token."""
+    return app.state.auth.user(_bearer(authorization) or "")
+
+
 def ok(result: dict) -> dict:
     return services.jsonable({**result, "disclaimer": DISCLAIMER})
 
 
-def store_snapshot(snapshot: dict, *, store: bool, is_demo: bool, driver_mode: str) -> dict:
+def store_snapshot(snapshot: dict, *, store: bool, is_demo: bool, driver_mode: str, user: dict | None = None) -> dict:
     """Save to Supabase when asked. A storage failure never changes or blocks the assessment itself."""
     if not store:
         return {"stored": False, "reason": "not requested (use store=true)"}
@@ -78,8 +111,8 @@ def store_snapshot(snapshot: dict, *, store: bool, is_demo: bool, driver_mode: s
         return {"stored": False, "reason": "storage not configured on the server"}
     try:
         sid = app.state.store.save_assessment(services.jsonable(snapshot), is_demo=is_demo, driver_mode=driver_mode,
-                                              api_version=settings.API_VERSION)
-        return {"stored": True, "id": sid}
+                                              api_version=settings.API_VERSION, user_id=user["id"] if user else None)
+        return {"stored": True, "id": sid, "owner": user["login_id"] if user else None}
     except StorageError as e:
         log.warning("storage failed: %s", e)
         return {"stored": False, "reason": str(e)}
@@ -148,14 +181,15 @@ def decision(body: s.DecisionIn):
 
 @app.post("/assess", tags=["decision"])
 def assess(body: s.AssessIn, store: bool = Query(False, description="Save the snapshot to Supabase"),
-           explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
+           explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)"),
+           user: dict | None = Depends(optional_user)):
     """Full CARA assessment: all three twins, then the decision engine. Returns one snapshot, including the
     `explanation_facts` that the LLM layer will receive (it may only explain, never change, the recommendation)."""
     snapshot = CaraAggregator(body.driver_mode).assess(services.vehicle_obs(body.vehicle),
                                                        services.driver_obs(body.driver),
                                                        services.environment_obs(body.environment))
     add_explanation(snapshot, explain)
-    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=False, driver_mode=body.driver_mode)
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=False, driver_mode=body.driver_mode, user=user)
     return ok(snapshot)
 
 
@@ -194,7 +228,8 @@ def demo_random(
         reported_mood: s.Mood | None = Query(None, description="Override the random mood with the driver's own report"),
         driver_mode: Literal["reported", "reported+model"] = "reported+model",
         store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)"),
-        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
+        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)"),
+        user: dict | None = Depends(optional_user)):
     """A RANDOM TEST SCENARIO for demonstrations: real/proxy/synthetic vehicle records picked at random from the models'
     datasets, with randomly generated (simulated) driver self-reports and environment. The same seed gives the same
     scenario. `reported_mood` replaces the random mood when the driver has said how they feel."""
@@ -211,7 +246,7 @@ def demo_random(
     snapshot["environment"]["source"] = "random test scenario (simulated)"
     snapshot["scenario"] = {**sc, "params": params}
     add_explanation(snapshot, explain)
-    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode, user=user)
     return ok(snapshot)
 
 
@@ -240,7 +275,8 @@ def demo_snapshot(
         visibility_km: float = Query(7.5, ge=0),
         driver_mode: Literal["reported", "reported+model"] = "reported+model",
         store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)"),
-        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)")):
+        explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)"),
+        user: dict | None = Depends(optional_user)):
     """End-to-end demonstration on REAL public records (NASA engine and battery cell, a recorded VED trip) and the
     labelled SYNTHETIC wear dataset. Every part says what it is; true values are included for comparison."""
     snapshot = build_demo_snapshot(
@@ -250,7 +286,7 @@ def demo_snapshot(
         weather=weather, road=road, traffic_density=traffic_density, visibility_km=visibility_km,
         driver_mode=driver_mode)
     add_explanation(snapshot, explain)
-    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode)
+    snapshot["storage"] = store_snapshot(snapshot, store=store, is_demo=True, driver_mode=driver_mode, user=user)
     return ok(snapshot)
 
 
@@ -262,21 +298,111 @@ def _store_or_503() -> SupabaseStore:
 
 
 @app.get("/assessments", tags=["history"])
-def list_assessments(limit: int = Query(20, ge=1, le=100)):
-    """Most recent stored assessments (summary columns)."""
+def list_assessments(limit: int = Query(20, ge=1, le=100), user: dict = Depends(current_user)):
+    """The signed-in driver's most recent stored assessments (summary columns)."""
     try:
-        return _store_or_503().recent(limit)
+        return _store_or_503().recent(limit, user_id=user["id"])
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+
+
+@app.delete("/assessments", tags=["history"])
+def clear_assessments(user: dict = Depends(current_user)):
+    """Delete ALL of the signed-in driver's stored assessments (Settings -> clear my history)."""
+    try:
+        return {"deleted": _store_or_503().delete_assessments(user["id"])}
     except StorageError as e:
         raise HTTPException(502, str(e)) from None
 
 
 @app.get("/assessments/{assessment_id}", tags=["history"])
-def get_assessment(assessment_id: UUID):
-    """One stored assessment with its full snapshot."""
+def get_assessment(assessment_id: UUID, user: dict = Depends(current_user)):
+    """One of the signed-in driver's stored assessments, with its full snapshot."""
     try:
-        row = _store_or_503().get(str(assessment_id))
+        row = _store_or_503().get(str(assessment_id), user_id=user["id"])
     except StorageError as e:
         raise HTTPException(502, str(e)) from None
     if row is None:
         raise HTTPException(404, "assessment not found")
     return row
+
+
+@app.get("/insights", tags=["history"])
+def journey_insights(days: int = Query(30, ge=1, le=365), user: dict = Depends(current_user)):
+    """Journey Insights: a summary of the signed-in driver's own stored assessments over the last `days` days.
+    Computed from stored rows only; an empty history gives an empty summary, never invented values."""
+    now = datetime.now(timezone.utc)
+    try:
+        rows = _store_or_503().insight_rows(user["id"], (now - timedelta(days=days)).isoformat())
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+    return services.jsonable(profiles.insights(rows, days, now))
+
+
+# ---------------------------------------------------------------- sign-in and profile
+@app.post("/auth/login", tags=["account"])
+def login(body: s.LoginIn):
+    """Sign in with a login ID and password (checked by Supabase Auth). Returns the session tokens."""
+    return app.state.auth.login(body.login_id, body.password)
+
+
+@app.post("/auth/refresh", tags=["account"])
+def refresh(body: s.RefreshIn):
+    """Exchange a refresh token for a new session (access tokens last one hour)."""
+    return app.state.auth.refresh(body.refresh_token)
+
+
+@app.post("/auth/logout", tags=["account"])
+def logout(authorization: str | None = Header(None)):
+    """End the session on the server (the refresh token stops working)."""
+    token = _bearer(authorization)
+    if token:
+        app.state.auth.logout(token)
+    return {"signed_out": True}
+
+
+def _profile_row(user: dict) -> dict | None:
+    store = app.state.store
+    if not store.enabled:
+        return None
+    try:
+        return store.get_profile(user["id"])
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+
+
+@app.get("/me", tags=["account"])
+def me(user: dict = Depends(current_user)):
+    """The signed-in driver's profile (defaults until something is saved)."""
+    return profiles.public_profile(_profile_row(user), user)
+
+
+def _save_profile(user: dict, fields: dict) -> dict:
+    store = _store_or_503()
+    try:
+        row = store.upsert_profile(user["id"], {"login_id": user["login_id"], **fields})
+    except StorageError as e:
+        raise HTTPException(502, str(e)) from None
+    return profiles.public_profile(row, user)
+
+
+@app.put("/me", tags=["account"])
+def update_me(body: profiles.ProfileUpdate, user: dict = Depends(current_user)):
+    """Change display name, vehicle name and/or settings. Fields left out stay as they are."""
+    fields = body.model_dump(exclude_none=True)
+    for k in ("display_name", "vehicle_name"):
+        if k in fields:
+            fields[k] = " ".join(fields[k].split())        # trim and collapse spaces
+    return _save_profile(user, fields)
+
+
+@app.put("/me/avatar", tags=["account"])
+def update_avatar(body: profiles.AvatarIn, user: dict = Depends(current_user)):
+    """Upload the driver's avatar photo (PNG / JPEG / WebP data URL, checked here, at most 280 KB)."""
+    return _save_profile(user, {"avatar_data_url": profiles.check_avatar(body.data_url)})
+
+
+@app.delete("/me/avatar", tags=["account"])
+def delete_avatar(user: dict = Depends(current_user)):
+    """Remove the avatar photo (the app shows the neutral illustration again)."""
+    return _save_profile(user, {"avatar_data_url": None})

@@ -27,7 +27,19 @@ function detailText(detail) {
   return detail ? JSON.stringify(detail) : '';
 }
 
-export async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}) {
+// Sign-in: AuthContext registers how to get the current access token (refreshing it when it is about to expire) and
+// what to do when the API says the session is no longer valid. Requests made before sign-in go out without a token.
+const auth = { getToken: async () => null, onUnauthorized: () => {} };
+export function configureAuth({ getToken, onUnauthorized }) {
+  auth.getToken = getToken;
+  auth.onUnauthorized = onUnauthorized;
+}
+
+export async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal, anonymous = false } = {}) {
+  const token = anonymous ? null : await auth.getToken().catch(() => null);
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new DOMException('timeout', 'TimeoutError')), timeoutMs);
   const onOuterAbort = () => ctrl.abort(signal.reason);
@@ -36,7 +48,7 @@ export async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });
@@ -60,6 +72,7 @@ export async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_
     /* non-JSON body */
   }
   if (!res.ok) {
+    if (res.status === 401 && token) auth.onUnauthorized();
     throw new ApiError(`API error ${res.status}: ${detailText(data?.detail) || res.statusText}`, { status: res.status });
   }
   return data;
@@ -85,7 +98,7 @@ export function getDemoSnapshot(params, { explain = false, store = false, ...opt
 
 // A random test scenario (real/proxy/synthetic records + simulated driver and environment). `seed` repeats one
 // exactly; `reportedMood` replaces the random mood with what the driver said in the conversation.
-export function getDemoRandom({ seed, reportedMood, store = false } = {}, opts) {
+export function getDemoRandom({ seed, reportedMood, store = false } = {}, opts = {}) {
   const q = new URLSearchParams();
   if (seed) q.set('seed', String(seed));
   if (reportedMood) q.set('reported_mood', reportedMood);
@@ -103,6 +116,20 @@ export const postChat = ({ mode = 'chat', messages = [], facts = null }, opts) =
   });
 
 export const listAssessments = (limit = 20, opts) => request(`/assessments?limit=${limit}`, opts);
+export const clearAssessments = (opts) => request('/assessments', { method: 'DELETE', ...opts });
+export const getInsights = (days = 30, opts) => request(`/insights?days=${days}`, opts);
+
+// ---------------------------------------------------------------- account (sign-in, profile, avatar)
+export const postLogin = (loginId, password) =>
+  request('/auth/login', { method: 'POST', body: { login_id: loginId, password }, anonymous: true });
+export const postRefresh = (refreshToken) =>
+  request('/auth/refresh', { method: 'POST', body: { refresh_token: refreshToken }, anonymous: true });
+export const postLogout = (accessToken) =>
+  fetch(`${API_BASE}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
+export const getMe = (opts) => request('/me', opts);
+export const putMe = (fields, opts) => request('/me', { method: 'PUT', body: fields, ...opts });
+export const putAvatar = (dataUrl, opts) => request('/me/avatar', { method: 'PUT', body: { data_url: dataUrl }, timeoutMs: 30000, ...opts });
+export const deleteAvatar = (opts) => request('/me/avatar', { method: 'DELETE', ...opts });
 export const getAssessment = (id, opts) => request(`/assessments/${encodeURIComponent(id)}`, opts);
 
 export const explainFacts = (facts, opts) =>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAssessment, getDemoSnapshot, listAssessments } from '../api/caraApi';
 import { useApiStatus } from '../context/ApiStatusContext';
+import { useAuth } from '../context/AuthContext';
 import StatusTag from '../components/common/StatusTag';
 import LiveAssessmentForm, { DEFAULT_DEMO_PARAMS } from '../components/recommendations/LiveAssessmentForm';
 import AssessmentResult from '../components/recommendations/AssessmentResult';
@@ -15,8 +16,17 @@ export default function RecommendationsPage() {
   const storageOn = online && api.health?.storage_configured;
 
   const [params, setParams] = useState(DEFAULT_DEMO_PARAMS);
-  const [explain, setExplain] = useState(true);
-  const [store, setStore] = useState(false);
+  // Defaults come from the driver's Settings (explanation on/off, save to history on/off).
+  const { settings, profile } = useAuth();
+  const [explain, setExplain] = useState(settings.explain_default);
+  const [store, setStore] = useState(settings.auto_save);
+  const profileLoaded = !!profile;
+  useEffect(() => {
+    if (profileLoaded) {
+      setExplain(settings.explain_default);
+      setStore(settings.auto_save);
+    }
+  }, [profileLoaded, settings.explain_default, settings.auto_save]);
   const [run, setRun] = useState({ state: 'idle' }); // the result being shown
   const [history, setHistory] = useState({ state: 'idle', rows: [] });
   const runCtrl = useRef(null);

@@ -69,6 +69,12 @@ export default function useSpeech() {
   const voicesRef = useRef([]);
   const voiceNameRef = useRef('');
   voiceNameRef.current = voiceName;
+  // Speed and pitch: defaults below; the driver's Settings page can change them (saved with the profile).
+  const tuning = useRef({ rate: 0.95, pitch: 1.12 });
+  const setTuning = useCallback(({ rate, pitch } = {}) => {
+    if (Number.isFinite(rate)) tuning.current.rate = Math.min(1.4, Math.max(0.6, rate));
+    if (Number.isFinite(pitch)) tuning.current.pitch = Math.min(1.6, Math.max(0.6, pitch));
+  }, []);
 
   useEffect(() => {
     if (!synth) return undefined;
@@ -97,9 +103,9 @@ export default function useSpeech() {
       } else {
         u.lang = 'en-US';
       }
-      // a little quicker and brighter than default: energetic, still easy to follow while driving
-      u.rate = 0.95;
-      u.pitch = 1.12;
+      // default: a little slower than normal and slightly brighter (energetic, easy to follow while driving)
+      u.rate = tuning.current.rate;
+      u.pitch = tuning.current.pitch;
       let done = false;
       const finish = (err) => {
         if (done) return;
@@ -234,6 +240,7 @@ export default function useSpeech() {
     voices: voices.filter((v) => v.lang?.toLowerCase().startsWith('en')),
     voiceName,
     setVoiceName,
+    setTuning,
     speak,
     stopSpeaking,
     speaking,

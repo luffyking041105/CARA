@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { postChat } from '../api/caraApi';
 import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from './LiveTwinContext';
+import { useAuth } from './AuthContext';
 
 // CARA's voice guide: ONE conversation that runs in the background on every screen.
 //   START CARA (top bar, or the Conversation page) -> welcome -> "let me assess the situation" -> a new random scenario,
@@ -58,6 +59,20 @@ export function CaraVoiceProvider({ children }) {
   const [guide, setGuide] = useState(true); // open the screen and highlight the part CARA talks about
   const [focus, setFocus] = useState(null); // {screen, target, label, problem, at}
   const [paused, setPaused] = useState(false); // stopped listening after silence; the mic button resumes
+
+  // The driver's saved voice settings (Settings page) apply whenever they load or change.
+  const { settings } = useAuth();
+  const { voice_replies: savedVoiceOn, voice_name: savedVoice, voice_rate: savedRate, voice_pitch: savedPitch } = settings;
+  useEffect(() => setVoiceOn(savedVoiceOn), [savedVoiceOn]);
+  useEffect(() => speech.setTuning({ rate: savedRate, pitch: savedPitch }), [speech.setTuning, savedRate, savedPitch]);
+  // (depends on the NUMBER of voices, not the list, so a voice picked for this session is not overridden on re-render)
+  const { setVoiceName, voices } = speech;
+  const voiceCount = voices.length;
+  const voicesRef = useRef(voices);
+  voicesRef.current = voices;
+  useEffect(() => {
+    if (savedVoice && voicesRef.current.some((v) => v.name === savedVoice)) setVoiceName(savedVoice);
+  }, [savedVoice, voiceCount, setVoiceName]);
 
   // Refs so async flows always see the latest values.
   const r = useRef({});
