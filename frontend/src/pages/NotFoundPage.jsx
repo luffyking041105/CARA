@@ -13,7 +13,7 @@ export default function NotFoundPage() {
       <p className="text-sm text-on-surface-variant max-w-md break-all">
         There is no screen at <span className="font-mono text-on-surface">{pathname}</span>.
       </p>
-      <Link to="/" className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:brightness-110">
+      <Link to="/overview" className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:brightness-110">
         Return to Cockpit Overview
       </Link>
     </div>

@@ -34,6 +34,7 @@ from .auth import AuthError, RateLimiter, SupabaseAuth
 from .conversation import Conversation, first_name
 from .explainer import Explainer
 from .storage import StorageError, SupabaseStore, load_env_file
+from .youtube import YouTubeError, YouTubeSearch
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("cara.api")
@@ -50,6 +51,7 @@ async def lifespan(_: FastAPI):
     app.state.auth = SupabaseAuth(os.environ.get("SUPABASE_URL"),
                                   os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     app.state.explainer = Explainer.from_env()
+    app.state.youtube = YouTubeSearch(os.environ.get("YOUTUBE_API_KEY"))
     app.state.conversation = Conversation.from_env()
     log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
     if settings.PRELOAD_MODELS:
@@ -388,6 +390,33 @@ def change_password(body: s.ChangePasswordIn, user: dict = Depends(current_user)
     if not PASSWORD_LIMIT.hit(user["id"]):
         raise AuthError("Too many attempts. Wait a few minutes and try again.", 429)
     return app.state.auth.change_password(user, body.current_password, body.new_password)
+
+
+# ---------------------------------------------------------------- apps (YouTube, Music)
+YOUTUBE_LIMIT = RateLimiter(limit=60, window_s=600)       # searches per driver per 10 minutes (protects the quota)
+
+
+@app.get("/apps/youtube/status", tags=["apps"])
+def youtube_status(user: dict = Depends(current_user)):
+    """Whether YouTube search is set up on this server (a key in backend/.env)."""
+    yt = getattr(app.state, "youtube", None)
+    return {"search_enabled": bool(yt and yt.enabled)}
+
+
+@app.get("/apps/youtube/search", tags=["apps"])
+def youtube_search(q: str = Query(..., min_length=1, max_length=120),
+                   kind: Literal["video", "music"] = "video",
+                   limit: int = Query(8, ge=1, le=15),
+                   user: dict = Depends(current_user)):
+    """Search YouTube (official Data API; embeddable videos only; `music` = YouTube's Music category).
+    Playback happens in the browser with YouTube's own player."""
+    if not YOUTUBE_LIMIT.hit(user["id"]):
+        raise HTTPException(429, "Too many searches. Wait a few minutes.")
+    try:
+        items = app.state.youtube.search(q, kind=kind, limit=limit)
+    except YouTubeError as e:
+        raise HTTPException(e.status, str(e)) from None
+    return {"query": q, "kind": kind, "items": items}
 
 
 @app.post("/auth/refresh", tags=["account"])

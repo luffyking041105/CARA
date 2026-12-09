@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { postChat } from '../api/caraApi';
+import { clearAssessments, postChat } from '../api/caraApi';
 import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from './LiveTwinContext';
-import { useAuth } from './AuthContext';
+import { DEFAULT_SETTINGS, useAuth } from './AuthContext';
+import { useMedia } from './MediaContext';
+import { WAKE, normalise, parseCommands, parseConfirm } from '../utils/voiceCommands';
+import { loadYouTubeApi } from '../utils/youtube';
 
 // CARA's voice guide: ONE conversation that runs in the background on every screen.
 //   START CARA (top bar, or the Conversation page) -> welcome -> "let me assess the situation" -> a new random scenario,
@@ -16,7 +19,7 @@ import { useAuth } from './AuthContext';
 // If that scenario changes outside the conversation (New random scenario, a mood button), CARA re-briefs on it.
 // Which screen and part to show is decided by fixed backend rules (backend/app/focus.py), never by the LLM.
 
-const SCREEN_PATH = { overview: '/', vehicle: '/vehicle-twin', driver: '/driver-twin', environment: '/env-twin' };
+const SCREEN_PATH = { overview: '/overview', vehicle: '/vehicle-twin', driver: '/driver-twin', environment: '/env-twin' };
 // The welcome greets the driver by first name when their profile has one; later lines only use it when it fits
 // (the backend decides that for CARA's chat replies).
 export const welcomeLine = (name) =>
@@ -73,7 +76,9 @@ export function CaraVoiceProvider({ children }) {
   const [paused, setPaused] = useState(false); // stopped listening after silence; the mic button resumes
 
   // The driver's saved voice settings (Settings page) apply whenever they load or change.
-  const { settings, profile } = useAuth();
+  const auth = useAuth();
+  const { settings, profile } = auth;
+  const media = useMedia();
   const nameRef = useRef(null);
   nameRef.current = firstName(profile?.display_name);
   const { voice_replies: savedVoiceOn, voice_name: savedVoice, voice_rate: savedRate, voice_pitch: savedPitch } = settings;
@@ -90,7 +95,8 @@ export function CaraVoiceProvider({ children }) {
 
   // Refs so async flows always see the latest values.
   const r = useRef({});
-  r.current = { messages, voiceOn, handsFree, guide, speech, active, pathname, snapshot: twin.snapshot };
+  r.current = { messages, voiceOn, handsFree, guide, speech, active, pathname, snapshot: twin.snapshot, media, auth };
+  const pending = useRef(null); // a command waiting for "yes" / "no" (clear my history)
   const briefed = useRef(null); // the snapshot CARA last briefed the driver on
   const agentLoading = useRef(false); // CARA itself is loading a scenario (not an outside change)
   const token = useRef(0); // bumped to cancel the listening loop
@@ -101,9 +107,16 @@ export function CaraVoiceProvider({ children }) {
     setMessages(r.current.messages);
   };
 
+  // While CARA speaks, any music or video is turned down, then back up.
   const say = async (content, meta = { source: 'script' }) => {
     add({ role: 'assistant', content, ...meta });
-    await r.current.speech.speak(spoken(content), r.current.voiceOn);
+    const m = r.current.media;
+    m.duck(true);
+    try {
+      await r.current.speech.speak(spoken(content), r.current.voiceOn);
+    } finally {
+      m.duck(false);
+    }
   };
 
   // Show what CARA is talking about. On the Conversation page CARA stays there (the text view).
@@ -154,11 +167,237 @@ export function CaraVoiceProvider({ children }) {
     await brief(snap);
   };
 
-  // One driver message -> CARA's reply (+ screen focus; + re-assessment when the driver reported a different mood).
+  // ---------------------------------------------------------------- voice commands (fixed rules, no LLM)
+  const done = (line) => say(line, { source: 'command' });
+
+  const saveSetting = async (changes) => {
+    await r.current.auth.saveSettings(changes);
+    r.current.speech.setTuning({ rate: changes.voice_rate, pitch: changes.voice_pitch });
+  };
+
+  const SETTING_RANGE = { voice_pitch: [0.6, 1.6, 'Pitch'], voice_rate: [0.6, 1.4, 'Speed'] };
+
+  const execute = async (c) => {
+    const m = r.current.media;
+    const st = r.current.auth.settings;
+    switch (c.type) {
+      case 'navigate': {
+        navigate(c.path);
+        if (c.part) {
+          const h = r.current.snapshot?.vehicle?.health?.[c.part];
+          setFocus({ screen: 'vehicle', target: `vehicle.${c.part}`, label: c.label.replace(/^the /, ''), problem: h != null && h < 40, at: Date.now() });
+        }
+        return done(c.path === '/' ? 'Here is the start page.' : `Opening ${c.label}.`);
+      }
+      case 'back':
+        navigate(-1);
+        return done('Going back.');
+      case 'scroll': {
+        const by = { down: 0.75, up: -0.75 }[c.dir];
+        if (by) window.scrollBy({ top: by * window.innerHeight, behavior: 'smooth' });
+        else window.scrollTo({ top: c.dir === 'top' ? 0 : document.body.scrollHeight, behavior: 'smooth' });
+        return undefined;
+      }
+      case 'media':
+        return executeMedia(c, m);
+      case 'setting': {
+        if (c.key === 'voice_reset') {
+          await saveSetting({ voice_pitch: DEFAULT_SETTINGS.voice_pitch, voice_rate: DEFAULT_SETTINGS.voice_rate });
+          return done("I'm back to my normal voice.");
+        }
+        if (SETTING_RANGE[c.key]) {
+          const [lo, hi, name] = SETTING_RANGE[c.key];
+          const now = st[c.key];
+          const want = Math.round(Math.min(hi, Math.max(lo, c.value ?? now + c.delta)) * 100) / 100;
+          if (want === now) return done(`${name} is already at ${c.delta > 0 ? 'the highest' : c.delta < 0 ? 'the lowest' : ''} ${now.toFixed(2)}.`.replace('  ', ' '));
+          await saveSetting({ [c.key]: want });
+          return done(`${name} is now ${want.toFixed(2)}. How does this sound?`);
+        }
+        if (c.key === 'voice_replies') {
+          if (!c.value) {
+            await done("Okay, I'll stop speaking. I'll stop listening too, so turn voice replies back on in Settings when you want me back.");
+            await r.current.auth.saveSettings({ voice_replies: false });
+            return undefined;
+          }
+          await r.current.auth.saveSettings({ voice_replies: true });
+          return done("I'm back! You'll hear me again.");
+        }
+        await r.current.auth.saveSettings({ [c.key]: c.value });
+        const line = {
+          auto_save: c.value ? 'Auto save is on. New assessments will be saved to your history.' : "Auto save is off. New assessments won't be saved.",
+          explain_default: c.value ? 'Written explanations are now on by default.' : 'Written explanations are now off by default.',
+          notify_min_priority: c.value === 1 ? "I'll only notify you about Emergency Alerts." : c.value === 5 ? "I'll notify you about everything." : `Notification level set to ${c.value}.`,
+        }[c.key];
+        return done(line ?? 'Done.');
+      }
+      case 'voice': {
+        const sp = r.current.speech;
+        if (c.action === 'silence') {
+          sp.stopSpeaking();
+          return undefined;
+        }
+        const list = sp.voices;
+        if (list.length < 2) return done("This computer only has one English voice, so I can't change it.");
+        const i = list.findIndex((v) => v.name === sp.voiceName);
+        const nextVoice = list[(i + 1) % list.length];
+        sp.setVoiceName(nextVoice.name);
+        await r.current.auth.saveSettings({ voice_name: nextVoice.name });
+        await sleep(80); // let the new voice take effect
+        return done('How about this voice? Say "change your voice" again for another one.');
+      }
+      case 'scenario':
+        await say(NEXT);
+        return assess();
+      case 'signout':
+        await done('Signing you out. Drive safe!');
+        stop();
+        await r.current.auth.logout();
+        navigate('/login', { replace: true });
+        return undefined;
+      case 'endDrive':
+        await done('Okay, ending the drive. See you next time!');
+        stop();
+        navigate('/');
+        return undefined;
+      case 'profile': {
+        const value = c.value.trim().replace(/(^|\s)(\p{L})/gu, (_, sp, ch) => sp + ch.toUpperCase()).slice(0, 60);
+        await r.current.auth.updateProfile({ [c.field]: value });
+        if (c.field === 'display_name') nameRef.current = firstName(value);
+        return done(c.field === 'display_name' ? `Okay, I'll call you ${firstName(value) ?? value}.` : `Your car is now called ${value}.`);
+      }
+      case 'clearHistory':
+        pending.current = { type: 'clearHistory' };
+        return done('Do you really want to delete all your saved assessments? Say yes to delete them, or no to keep them.');
+      case 'help':
+        navigate('/settings#voice-commands');
+        return done('You can say things like: open settings, play a song, search YouTube for something, play the second one, pause, next song, volume up, increase the pitch, new scenario, or end the drive. The full list is on the Settings page.');
+      default:
+        return undefined;
+    }
+  };
+
+  const spokenError = (e) => (/YOUTUBE_API_KEY/.test(e.message)
+    ? "YouTube search isn't set up yet. The YouTube key needs to be added to CARA's backend settings first."
+    : e.message);
+
+  const executeMedia = async (c, m) => {
+    const title = (it) => it?.title || 'this video';
+    // Never say "Playing ..." when YouTube cannot be reached (e.g. a network that blocks it).
+    if (c.action === 'play' || c.action === 'pick') {
+      try {
+        await loadYouTubeApi();
+      } catch (e) {
+        return done(e.message);
+      }
+    }
+    switch (c.action) {
+      case 'play': {
+        if (!c.query) {
+          if (m.current && m.resume()) return done('Playing.');
+          c = { ...c, query: c.kind === 'video' ? 'trending videos today' : 'top hits music' };
+        }
+        try {
+          const it = await m.play(c.query, c.kind);
+          return done(`Playing ${title(it)}.`);
+        } catch (e) {
+          return done(spokenError(e));
+        }
+      }
+      case 'search': {
+        try {
+          const items = await m.search(c.query, c.kind);
+          navigate(c.kind === 'music' ? '/apps/music' : '/apps/youtube');
+          if (!items.length) return done(`I couldn't find anything for ${c.query}.`);
+          return done(`I found ${items.length} ${c.kind === 'music' ? 'songs' : 'videos'} for ${c.query}. The first one is ${title(items[0])}. Say "play the first one", or another number.`);
+        } catch (e) {
+          return done(spokenError(e));
+        }
+      }
+      case 'pick': {
+        const n = m.items.length;
+        if (!n) return done('There are no results yet. Say, for example, "search YouTube for cricket highlights".');
+        const i = c.index < 0 ? n - 1 : c.index;
+        if (i >= n) return done(`There are only ${n} results.`);
+        return done(`Playing ${title(m.playIndex(i))}.`);
+      }
+      case 'resume':
+        return m.resume() ? done('Playing.') : done('Nothing is playing right now. Say "play" and a song name.');
+      default:
+        break;
+    }
+    if (!m.current) return done('Nothing is playing right now.');
+    switch (c.action) {
+      case 'pause':
+        m.pause();
+        return done('Paused.');
+      case 'stop':
+        m.stop();
+        return done('Stopped.');
+      case 'next': {
+        const it = m.next();
+        return done(it ? `Next: ${title(it)}.` : 'That was the last one. Search for something new.');
+      }
+      case 'prev': {
+        const it = m.prev();
+        return done(it ? `Back to ${title(it)}.` : 'This is the first one.');
+      }
+      case 'restart':
+        m.restart();
+        return done('From the start.');
+      case 'volume':
+        return done(`Volume ${c.value != null ? m.setVolume(c.value) : m.changeVolume(c.delta)} percent.`);
+      case 'mute':
+        m.mute(c.on);
+        return done(c.on ? 'Muted.' : 'Sound is back on.');
+      case 'size':
+        m.setSize(c.size);
+        return done(c.size === 'large' ? 'Making it bigger.' : 'Making it smaller.');
+      case 'nowPlaying':
+        return done(`This is ${title(m.current)}${m.current.channel ? `, from ${m.current.channel}` : ''}.`);
+      default:
+        return undefined;
+    }
+  };
+
+  const confirmPending = async (yes) => {
+    const p = pending.current;
+    pending.current = null;
+    if (p?.type === 'clearHistory') {
+      if (!yes) return done("Okay, I'll keep your history.");
+      await clearAssessments();
+      return done('Done. Your saved assessments are deleted.');
+    }
+    return undefined;
+  };
+
+  // One driver message -> a command (fixed rules) or CARA's reply (+ screen focus; + re-assessment when the driver
+  // reported a different mood).
   const respond = async (text) => {
+    if (pending.current) {
+      const yes = parseConfirm(text);
+      if (yes !== null) {
+        add({ role: 'user', content: text, command: true });
+        await confirmPending(yes);
+        return;
+      }
+      pending.current = null;
+    }
+    const cmds = parseCommands(text);
+    if (cmds) {
+      add({ role: 'user', content: text, command: true });
+      for (const c of cmds) {
+        try {
+          await execute(c); // eslint-disable-line no-await-in-loop
+        } catch (e) {
+          await done(`Sorry, that didn't work: ${e.message.replace(/^API error \d+: /, '')}`); // eslint-disable-line no-await-in-loop
+        }
+      }
+      return;
+    }
     add({ role: 'user', content: text });
     const snap = r.current.snapshot;
-    const history = r.current.messages.filter((m) => m.source !== 'script' || m.role === 'user');
+    // Commands and their confirmations are not part of the conversation the LLM sees.
+    const history = r.current.messages.filter((m) => !m.command && m.source !== 'command' && (m.source !== 'script' || m.role === 'user'));
     const reply = await postChat({ messages: history, facts: snap?.explanation_facts ?? null });
     show(reply.focus);
     await say(reply.reply, { source: reply.source, model: reply.model });
@@ -196,7 +435,26 @@ export function CaraVoiceProvider({ children }) {
         return;
       }
       if (t !== token.current) return;
+      // While music or a video plays, the microphone also hears it: only sentences with "CARA" in them count.
+      if (text && r.current.media.isPlaying()) {
+        if (!WAKE.test(text)) continue;
+        if (!normalise(text)) {
+          // just "CARA": turn the music down and listen for the request
+          const md = r.current.media;
+          md.duck(true);
+          try {
+            await run(() => say('Yes?'));
+            if (t !== token.current) return;
+            text = await s.listen().catch(() => '');
+          } finally {
+            md.duck(false);
+          }
+          if (t !== token.current) return;
+          if (!text) continue;
+        }
+      }
       if (!text) {
+        if (r.current.media.isPlaying()) continue; // never pause or check in while music plays
         silent += 1;
         if (silent >= MAX_SILENT_LISTENS) {
           setPaused(true);

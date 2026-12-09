@@ -34,6 +34,8 @@ uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000      # add -
 | POST | `/auth/register` | Create an account (login ID + password, optional name; no e-mail verification) and sign in. 5 per address per 10 min |
 | POST | `/auth/login`, `/auth/refresh`, `/auth/logout` | Sign in with a login ID and password (Supabase Auth); refresh or end the session |
 | POST | `/me/password` | **Signed in.** Change the password (`current_password`, `new_password` 8-72). Wrong current password = 403 (not 401, so the app does not sign out). 5 tries per driver per 10 min. Returns a fresh session |
+| GET | `/apps/youtube/search?q=&kind=video` or `music` | **Signed in.** YouTube search (official Data API v3, embeddable videos only; `music` = YouTube's Music category). 60 per driver per 10 min, cached 1 h. 503 without a key |
+| GET | `/apps/youtube/status` | **Signed in.** `{"search_enabled": true/false}` |
 | GET / PUT | `/me` | **Signed in.** The driver's profile: display name, vehicle name, settings |
 | PUT / DELETE | `/me/avatar` | **Signed in.** Upload (PNG / JPEG / WebP data URL, checked, max 280 KB) or remove the avatar photo |
 | GET / DELETE | `/assessments?limit=` | **Signed in.** The driver's own stored assessments; DELETE clears them all |
@@ -50,6 +52,19 @@ then has `"storage": {"stored": true, "id": ..., "owner": "<login id>"}`.
 - 502: Supabase returned an error (`/assessments`). A storage failure never blocks or changes an assessment.
 - 401: sign-in needed, wrong login ID / password, or the session has ended. A token that is sent but invalid is
   always refused (never silently treated as anonymous).
+
+## YouTube search key (free, for the Apps screen)
+
+Search needs a free **YouTube Data API v3** key (no payment card is needed; about 100 searches a day):
+
+1. Open https://console.cloud.google.com/ and sign in with a Google account.
+2. Create a project (project menu at the top -> **New project**, e.g. "CARA").
+3. **APIs & Services -> Library**, search **YouTube Data API v3**, press **Enable**.
+4. **APIs & Services -> Credentials -> Create credentials -> API key**, copy the key.
+5. Recommended: edit the key -> **API restrictions -> Restrict key -> YouTube Data API v3** -> Save.
+6. Add `YOUTUBE_API_KEY=<the key>` to `backend/.env` and restart CARA.
+
+The key stays on the server; the browser only talks to `/apps/youtube/search`.
 
 ## Sign-in and test accounts
 
@@ -157,6 +172,7 @@ backend/
     ├── test_account.py            sign-in (fake Supabase Auth), profile, avatar checks, settings, Journey Insights,
     │                              change password
     ├── test_attribution.py        model explanations add up exactly to each prediction (3 random scenarios)
+    ├── test_youtube.py            YouTube search for the Apps screen (fake YouTube Data API)
     ├── test_conversation.py       conversation rules and checks (Emergency wording, driver's name, ...)
     └── js_parity/run_frontend_rules.mjs
 ```

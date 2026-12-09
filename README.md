@@ -20,6 +20,7 @@ Slow Down, Vehicle Service or Safe Driving. CARA does not control a vehicle.
 | **Random Scenario button** (`GET /demo/random`) | **Done.** A car-style push-start button. Each press picks real / proxy / synthetic vehicle records at random from the models' datasets and generates simulated driver and environment inputs. The seed makes any scenario repeatable. 200 seeds covered all five recommendations. |
 | Frontend integration | **Done (checked by Claude, not yet by a person).** API client, live API status in the top bar, Recommendations screen (full backend assessment on labelled public records, checked Llama 3 explanation, Supabase history), Decision Engine cross-check against `POST /decision`. The Overview, Vehicle, Driver and Environment Twin screens show one shared random backend scenario in the same design: model outputs, errors and forecasts (Vehicle); self-reported mood, wellness-model class and its inputs from a recorded VED trip, with heart rate shown as "not measured" unless given (Driver); backend ERS and contributions (Environment); the Table II decision. Pressing a mood on the Driver Twin re-assesses the same scenario. A "New random scenario" bar on each screen says where the numbers come from, and can switch back to the browser simulation. Checked on 2026-12-08 with a build, unit tests on a saved real API response, and headless-Edge screenshots and click-through of all four screens; a click-through by a person in a real browser is still to do. |
 | **Model explanations** (`backend/cara_core/attribution.py`) | **Done (2026-12-09).** Every model prediction on the Vehicle Twin (battery, engine, brakes, tyres) and the Driver Twin (wellness class) has a "Why the model predicted this" panel: the six inputs that pushed this prediction up or down most, plus the rest together. Engine (XGBoost): exact TreeSHAP computed by XGBoost. Random forests: decision-path attribution (Saabas), because full TreeSHAP over forests of up to 1.9 million nodes is too slow per request; it is known to favour features split near the root. Both add up exactly to the model's prediction (checked in `backend/tests/test_attribution.py`). They explain the model, not the real car or driver, and never affect the advice. |
+| **Desktop app, start page, Apps (YouTube, Music), voice commands** (`desktop/`, `frontend/src/pages/StartPage.jsx`, `frontend/src/pages/AppsPage.jsx`, `frontend/src/utils/voiceCommands.js`, `backend/app/youtube.py`) | **Done (2026-12-09), partly untested; see "Desktop app".** Installed on the laptop with `desktop\install.ps1` (CARA icon on the Desktop and in the Start menu). It opens on a start page (photo, name, **Drive** button) after sign-in until the driver signs out. Apps: YouTube and Music (YouTube's Music category) with one player that keeps playing across screens. Every screen and setting can be reached by voice through fixed command rules (no LLM). Tested: command rules (unit tests), YouTube search API (fake YouTube), the whole flow in headless Edge by typing the commands. **Not tested:** real playback (the network used for testing blocks YouTube through a Fortinet firewall), real search (needs the driver's own free YouTube key), and voice with a real microphone. |
 | **Sign-in, Profile, Settings, Journey Insights, Notifications** (`backend/app/auth.py`, `backend/app/profiles.py`, `frontend/src/pages/`) | **Done (2026-12-09).** Login ID + password through Supabase Auth, with self-service "Create account" (no e-mail verification). Profile with avatar photo upload, name, vehicle and **change password** (current password checked first); settings saved server-side; Journey Insights from the driver's own stored history; per-driver history. 141 backend tests pass. Checked end-to-end in headless Edge by Claude (login, avatar upload, reload, menu, every screen, sign-out: no console errors); not yet by a person. RLS checked live with the public key. |
 
 ## Honesty rules this project follows
@@ -132,6 +133,42 @@ Driver state and the environment scenario are shared across the top bar, Overvie
 Engine sandbox deliberately keeps its own independent what-if inputs. When the API is running, the Overview and the twin
 screens instead show the current backend random scenario (`frontend/src/context/LiveTwinContext.jsx`,
 `frontend/src/utils/liveAdapters.js`); the Conversation Assistant shares the same scenario.
+
+## Desktop app (runs only on this laptop)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File desktop\install.ps1     # once: builds the interface, creates the CARA shortcuts
+powershell -ExecutionPolicy Bypass -File desktop\uninstall.ps1   # removes the shortcuts (-RemoveData also clears sign-in)
+```
+
+Double-clicking **CARA** runs `desktop/cara_app.py`: a small "Starting CARA…" window, then it rebuilds the interface
+if the code changed, starts Ollama and the CARA API if they are not running, serves the interface on
+`http://127.0.0.1:5180` and opens it in a **Microsoft Edge app window** (own window and taskbar icon, no address bar,
+its own profile in `%LOCALAPPDATA%\CARA`, so the sign-in and the microphone permission are remembered). Closing the
+window stops what the launcher started. Logs: `%LOCALAPPDATA%\CARA\logs`.
+
+Edge is used on purpose: CARA listens with the browser's built-in speech recognition, which works in an Edge window
+but not inside Electron/Tauri-style app shells. So no offline speech engine (Whisper) is needed. Internet is still
+needed for sign-in (Supabase), YouTube and Edge's speech recognition (Microsoft's online service).
+
+**Start page:** after sign-in, and every time the app opens until the driver signs out: profile photo, first name,
+vehicle, and a **Drive** button that opens the cockpit and starts CARA (welcome, assessment, conversation).
+
+**Apps (YouTube, Music):** search by typing or by voice, or paste a YouTube link. Results are numbered so the driver
+can say "play the second one". One player (YouTube's own embedded player) stays on screen across every page, small or
+large; it is turned down while CARA speaks. The driver chose to allow video while driving. Search uses the
+**YouTube Data API v3** through the backend (key in `backend/.env`, never in the browser): free, about 100 searches a
+day; results are cached for an hour. Without a key, pasted links still play. Amazon Music has no public playback API,
+so it is not included; Music uses YouTube. On a network that blocks YouTube, CARA says so instead of "Playing…".
+
+**Voice commands** (fixed rules in `frontend/src/utils/voiceCommands.js`; the full list is on the Settings page):
+open any screen ("open settings", "show me the engine", "go back"), YouTube and music ("play Shape of You", "search
+YouTube for cricket highlights", "play the second one", "pause", "next song", "volume up", "make the video bigger"),
+CARA's voice ("increase the pitch", "speak slower", "change your voice"), settings ("turn on auto save", "notify me
+about emergencies only"), and the drive ("new scenario", "call me Asha", "clear my history" with a yes/no check, "end
+the drive", "sign out"). "Open settings and increase the pitch" runs both. Anything else is a normal chat with CARA.
+While music or a video plays, the microphone also hears it, so CARA then only reacts to sentences that contain
+"CARA" ("CARA, pause"); saying just "CARA" turns the music down and CARA answers "Yes?".
 
 ## Frontend: running
 

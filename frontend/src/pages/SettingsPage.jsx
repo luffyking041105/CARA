@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { COMMAND_HELP } from '../utils/voiceCommands';
 import { clearAssessments } from '../api/caraApi';
 import { DEFAULT_SETTINGS, useAuth } from '../context/AuthContext';
 import { useCaraVoice, spoken } from '../context/CaraVoiceContext';
@@ -218,6 +220,37 @@ export default function SettingsPage() {
         )}
         <Msg m={clearMsg} />
       </section>
+
+      <VoiceCommandsCard />
     </div>
+  );
+}
+
+// Everything CARA understands as a command (fixed rules in utils/voiceCommands.js; no LLM involved).
+function VoiceCommandsCard() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#voice-commands') setTimeout(() => document.getElementById('voice-commands')?.scrollIntoView({ behavior: 'smooth' }), 300);
+  }, [hash]);
+  return (
+    <section id="voice-commands" className={card} aria-labelledby="voice-commands-h">
+      <h2 id="voice-commands-h" className="text-base text-on-surface font-semibold">Voice commands</h2>
+      <p className="text-xs text-on-surface-variant">
+        Say these to CARA while driving (or type them on the Conversation page). They work by fixed rules, so they always do
+        the same thing. While music or a video plays, start with “CARA, …”. Anything else is a normal chat with CARA.
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+        {COMMAND_HELP.map((g) => (
+          <div key={g.group} className="flex flex-col gap-1.5">
+            <h3 className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">{g.group}</h3>
+            <ul className="flex flex-wrap gap-1.5">
+              {g.examples.map((x) => (
+                <li key={x} className="px-2.5 py-1 rounded-full bg-surface-container text-xs text-on-surface">“{x}”</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

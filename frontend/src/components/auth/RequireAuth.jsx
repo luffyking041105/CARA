@@ -6,7 +6,7 @@ export default function RequireAuth({ children }) {
   const { signedIn, wasSignedOutByUser } = useAuth();
   const location = useLocation();
   if (!signedIn) {
-    // After Sign out the next driver starts at the Overview; after an expired session, return to the same page.
+    // After Sign out the next driver starts at the start page; after an expired session, return to the same page.
     const state = wasSignedOutByUser() ? undefined : { from: location.pathname + location.search };
     return <Navigate to="/login" replace state={state} />;
   }

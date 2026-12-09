@@ -118,6 +118,10 @@ export const postChat = ({ mode = 'chat', messages = [], facts = null }, opts) =
 export const listAssessments = (limit = 20, opts) => request(`/assessments?limit=${limit}`, opts);
 export const clearAssessments = (opts) => request('/assessments', { method: 'DELETE', ...opts });
 export const getInsights = (days = 30, opts) => request(`/insights?days=${days}`, opts);
+// Apps: YouTube search through the API (the key stays on the server). Playback is YouTube's own embedded player.
+export const youtubeSearch = (q, kind = 'video', opts) =>
+  request(`/apps/youtube/search?q=${encodeURIComponent(q)}&kind=${kind}&limit=8`, { timeoutMs: 15000, ...opts });
+export const youtubeStatus = (opts) => request('/apps/youtube/status', opts);
 
 // ---------------------------------------------------------------- account (sign-in, profile, avatar)
 export const postLogin = (loginId, password) =>

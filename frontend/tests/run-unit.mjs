@@ -10,7 +10,7 @@ import fs from 'node:fs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cara-unit-'));
 const outs = [];
-for (const name of ['decisionRules.test.mjs', 'liveAdapters.test.mjs']) {
+for (const name of ['decisionRules.test.mjs', 'liveAdapters.test.mjs', 'voiceCommands.test.mjs']) {
   const out = path.join(dir, name);
   await build({ entryPoints: [path.join(here, name)], bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' });
   outs.push(out);
