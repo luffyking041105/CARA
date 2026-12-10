@@ -4,7 +4,7 @@ What it does, all on this laptop:
   1. shows a small "Starting CARA..." window;
   2. rebuilds the interface if its source changed since the last build (needs Node.js; skipped otherwise);
   3. starts the CARA API (port 8000) and Ollama / Llama 3 if they are not already running;
-  4. serves the built interface on http://127.0.0.1:5180;
+  4. serves the built interface on http://localhost:5180 (only reachable from this laptop);
   5. opens it in a Microsoft Edge app window (no address bar, its own icon in the taskbar). Edge is used on purpose:
      its built-in speech recognition is what CARA listens with, so no extra speech software is needed;
   6. when the CARA window is closed, stops what it started.
@@ -182,7 +182,10 @@ def find_edge() -> str:
 
 def open_window(edge: str) -> subprocess.Popen:
     profile = DATA / "edge-profile"        # CARA's own profile: remembers the sign-in and the microphone permission
-    return subprocess.Popen([edge, f"--app=http://127.0.0.1:{APP_PORT}/", f"--user-data-dir={profile}",
+    # "localhost", not "127.0.0.1": YouTube refuses to play most record-label videos (official music videos, the
+    # "Artist - Topic" tracks) in a page opened by a bare IP address (player error 150), but plays them on localhost.
+    # Both names are this laptop; the server still listens only on this laptop.
+    return subprocess.Popen([edge, f"--app=http://localhost:{APP_PORT}/", f"--user-data-dir={profile}",
                              "--no-first-run", "--no-default-browser-check", "--window-size=1440,900",
                              "--autoplay-policy=no-user-gesture-required"])
 

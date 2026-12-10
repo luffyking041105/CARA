@@ -143,7 +143,7 @@ powershell -ExecutionPolicy Bypass -File desktop\uninstall.ps1   # removes the s
 
 Double-clicking **CARA** runs `desktop/cara_app.py`: a small "Starting CARA…" window, then it rebuilds the interface
 if the code changed, starts Ollama and the CARA API if they are not running, serves the interface on
-`http://127.0.0.1:5180` and opens it in a **Microsoft Edge app window** (own window and taskbar icon, no address bar,
+`http://localhost:5180` and opens it in a **Microsoft Edge app window** (own window and taskbar icon, no address bar,
 its own profile in `%LOCALAPPDATA%\CARA`, so the sign-in and the microphone permission are remembered). Closing the
 window stops what the launcher started. Logs: `%LOCALAPPDATA%\CARA\logs`.
 
@@ -191,7 +191,9 @@ unofficial libraries work by logging in with the user's own YouTube Music browse
 not allow. So CARA finds songs through the official YouTube Data API, prefers YouTube Music's own tracks (the
 "Artist - Topic" channels) and official uploads, and plays them in YouTube's embedded player. Music results list one
 entry per song: no Shorts, long mixes, covers or "8D/slowed" versions unless asked for. "Next" at the end of the list
-fetches more songs by the same artist, or from the same film for Indian film songs. On a network that blocks YouTube, CARA says so instead of "Playing…".
+fetches more songs by the same artist, or from the same film for Indian film songs. On a network that blocks YouTube, CARA says so instead of "Playing…". The app window opens at `localhost`, not `127.0.0.1`: YouTube
+refuses to play most record-label videos (official music videos and "Artist - Topic" tracks) in a page opened by a
+bare IP address (player error 150). The same videos play on `localhost`, as tested on 2026-12-10.
 
 **Voice commands** (fixed rules in `frontend/src/utils/voiceCommands.js`; the full list is on the Settings page):
 open any screen ("open settings", "show me the engine", "go back"), YouTube and music ("play Shape of You", "search
