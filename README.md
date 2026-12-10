@@ -186,7 +186,12 @@ can say "play the second one". One player (YouTube's own embedded player) stays 
 large; it is turned down while CARA speaks. The driver chose to allow video while driving. Search uses the
 **YouTube Data API v3** through the backend (key in `backend/.env`, never in the browser): free, about 100 searches a
 day; results are cached for an hour. Without a key, pasted links still play. Amazon Music has no public playback API,
-so it is not included; Music uses YouTube. On a network that blocks YouTube, CARA says so instead of "Playing…".
+so it is not included; Music uses YouTube. YouTube Music itself has no official API for other apps either. The
+unofficial libraries work by logging in with the user's own YouTube Music browser cookies, which YouTube's terms do
+not allow. So CARA finds songs through the official YouTube Data API, prefers YouTube Music's own tracks (the
+"Artist - Topic" channels) and official uploads, and plays them in YouTube's embedded player. Music results list one
+entry per song: no Shorts, long mixes, covers or "8D/slowed" versions unless asked for. "Next" at the end of the list
+fetches more songs by the same artist, or from the same film for Indian film songs. On a network that blocks YouTube, CARA says so instead of "Playing…".
 
 **Voice commands** (fixed rules in `frontend/src/utils/voiceCommands.js`; the full list is on the Settings page):
 open any screen ("open settings", "show me the engine", "go back"), YouTube and music ("play Shape of You", "search
