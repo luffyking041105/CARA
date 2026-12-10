@@ -134,7 +134,7 @@ Engine sandbox deliberately keeps its own independent what-if inputs. When the A
 screens instead show the current backend random scenario (`frontend/src/context/LiveTwinContext.jsx`,
 `frontend/src/utils/liveAdapters.js`); the Conversation Assistant shares the same scenario.
 
-## Desktop app (runs only on this laptop)
+## Desktop app (runs on the laptop, not online)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File desktop\install.ps1     # once: builds the interface, creates the CARA shortcuts
@@ -150,6 +150,33 @@ window stops what the launcher started. Logs: `%LOCALAPPDATA%\CARA\logs`.
 Edge is used on purpose: CARA listens with the browser's built-in speech recognition, which works in an Edge window
 but not inside Electron/Tauri-style app shells. So no offline speech engine (Whisper) is needed. Internet is still
 needed for sign-in (Supabase), YouTube and Edge's speech recognition (Microsoft's online service).
+
+### Installing CARA on another laptop
+
+GitHub has the code, but not the trained models (too big for GitHub) or `backend/.env` (your keys).
+`desktop/setup.ps1` moves those and sets up everything else (Windows 10/11):
+
+1. **On the laptop where CARA already works:**
+   `powershell -ExecutionPolicy Bypass -File desktop\setup.ps1 -Pack`.
+   This makes `CARA-transfer.zip` on the Desktop, about 140 MB, holding the 19 model files and `backend/.env`.
+   **The zip contains your keys.** Move it by USB stick or a private folder, never by GitHub or e-mail. Delete it
+   afterwards.
+2. **On the new laptop:** install Git, then run `git clone https://github.com/luffyking041105/CARA.git`. Put
+   `CARA-transfer.zip` on the Desktop or in Downloads.
+3. Run `powershell -ExecutionPolicy Bypass -File desktop\setup.ps1` from inside the project folder.
+
+The script checks each piece and **asks before installing anything**:
+
+- Python 3.12, Node.js and Ollama (through winget), and Microsoft Edge;
+- the exact Python library versions, so the saved models load;
+- the models and `.env`, unpacked from the zip;
+- `llama3:8b`, about 4.7 GB;
+- the CARA shortcuts.
+
+When it finishes, it lists anything that still needs you. Running it again skips the steps that are done. Without
+the zip, the models can instead be rebuilt from the datasets (`python ml/run_training_pipeline.py`, see Quick start).
+Accounts live in Supabase, so the same sign-in works on both laptops. Without a graphics card, Llama 3 replies are
+slower; CARA's safety advice does not depend on Llama 3.
 
 **Start page:** after sign-in, and every time the app opens until the driver signs out: profile photo, first name,
 vehicle, and a **Drive** button that opens the cockpit and starts CARA (welcome, assessment, conversation).
@@ -167,8 +194,11 @@ YouTube for cricket highlights", "play the second one", "pause", "next song", "v
 CARA's voice ("increase the pitch", "speak slower", "change your voice"), settings ("turn on auto save", "notify me
 about emergencies only"), and the drive ("new scenario", "call me Asha", "clear my history" with a yes/no check, "end
 the drive", "sign out"). "Open settings and increase the pitch" runs both. Anything else is a normal chat with CARA.
-While music or a video plays, the microphone also hears it, so CARA then only reacts to sentences that contain
-"CARA" ("CARA, pause"); saying just "CARA" turns the music down and CARA answers "Yes?".
+"Close the video" / "close YouTube" stops the player and leaves the YouTube or Music screen.
+While music or a video plays, the microphone also hears it, so the transcript contains the song's lyrics as well.
+CARA then picks the request out of it: whatever follows "CARA" ("CARA, open settings"), or a clear player control
+said on its own ("close the video", "pause", "next song", "volume down"). Lyrics such as "don't stop me now" never
+trigger anything. Saying just "CARA" turns the music down and CARA answers "Yes?".
 
 ## Frontend: running
 
