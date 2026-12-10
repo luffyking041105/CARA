@@ -342,7 +342,7 @@ export function CaraVoiceProvider({ children }) {
         m.stop();
         return done('Stopped.');
       case 'next': {
-        const it = m.next();
+        const it = await m.next();
         return done(it ? `Next: ${title(it)}.` : 'That was the last one. Search for something new.');
       }
       case 'prev': {

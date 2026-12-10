@@ -8,6 +8,10 @@ import { PLAYER_ERRORS, loadYouTubeApi, videoIdFrom } from '../utils/youtube';
 // while the driver moves between screens or talks to CARA. Music = YouTube searches in YouTube's Music category.
 // The player is YouTube's own embedded player (IFrame Player API); it is never hidden while it plays (YouTube's rules
 // for embedded players). While CARA speaks, the volume is lowered ("ducking") and restored afterwards.
+// Music results come from the backend as ONE ENTRY PER SONG (official version first), each with `song` (a key that is
+// the same for every upload of that song), `more` (what to search for more like it: the artist's songs, or the film's)
+// and `alts` (other uploads of the same song). So "next" plays a different song; when the list runs out, more songs
+// are fetched with `more`, skipping songs already played; if a video refuses to play, its spare upload is tried.
 
 const MediaContext = createContext(null);
 const VOLUME_KEY = 'cara.media.volume';
@@ -33,7 +37,9 @@ export function MediaProvider({ children }) {
   const player = useRef(null);
   const ducked = useRef(0); // > 0 while CARA is speaking or listening for a command
   const s = useRef({});
-  s.current = { items, index, current, status, volume, muted };
+  s.current = { items, index, current, status, volume, muted, kind };
+  const played = useRef(new Set()); // songs played since the last search (so "more" never repeats them)
+  const moreTried = useRef(new Set()); // "more" searches already used for this list
 
   useEffect(() => {
     if (!signedIn) return;
@@ -56,16 +62,56 @@ export function MediaProvider({ children }) {
     if (k >= n) return null;
     setIndex(k);
     setCurrent(list[k]);
+    if (list[k].song) played.current.add(list[k].song);
     setError(null);
     setStatus('loading');
     setNonce((x) => x + 1);
     return list[k];
   }, []);
 
-  const next = useCallback(() => {
-    const { index: i, items: list } = s.current;
-    return i + 1 < list.length ? playIndex(i + 1) : null;
-  }, [playIndex]);
+  // More songs like the current list: the `more` search of the current song first, then of the others.
+  const moreSongs = useCallback(async () => {
+    const { items: list, index: i } = s.current;
+    const queries = [list[i], ...list.slice().reverse()].map((x) => x?.more).filter(Boolean);
+    const seen = new Set([...played.current, ...list.map((x) => x.song)]);
+    for (const q of [...new Set(queries)]) {
+      if (moreTried.current.has(q.toLowerCase())) continue;
+      moreTried.current.add(q.toLowerCase());
+      try {
+        const r = await youtubeSearch(q, 'music'); // eslint-disable-line no-await-in-loop
+        const fresh = r.items.filter((x) => x.song && !seen.has(x.song) && !list.some((y) => y.id === x.id));
+        if (fresh.length) return fresh;
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  }, []);
+
+  // Resolves with the item now playing, or null when there is nothing after this one.
+  const next = useCallback(async () => {
+    const { index: i, items: list, kind: k } = s.current;
+    if (i + 1 < list.length) return playIndex(i + 1);
+    if (k !== 'music' || !list.length) return null;
+    const fresh = await moreSongs();
+    if (!fresh.length || s.current.items !== list) return null; // nothing new, or the driver searched meanwhile
+    const all = [...list, ...fresh];
+    setItems(all);
+    return playIndex(i + 1, all);
+  }, [playIndex, moreSongs]);
+
+  // A video that refuses to play inside other sites: try another upload of the same song first.
+  const tryAlternative = useCallback(() => {
+    const { current: cur, index: i, items: list } = s.current;
+    if (!cur?.alts?.length) return false;
+    const [alt, ...rest] = cur.alts;
+    const swapped = { ...cur, ...alt, alts: rest };
+    if (list[i]?.id === cur.id) setItems(list.map((x, j) => (j === i ? swapped : x)));
+    setCurrent(swapped);
+    setStatus('loading');
+    setNonce((x) => x + 1);
+    return true;
+  }, []);
 
   const prev = useCallback(() => {
     const { index: i } = s.current;
@@ -105,17 +151,22 @@ export function MediaProvider({ children }) {
                 if (t) setCurrent((c) => (c && !c.title ? { ...c, title: t, channel: e.target.getVideoData().author ?? '' } : c));
               }
               if (st === 'ended') {
-                if (!next()) setStatus('ended');
+                next().then((it) => {
+                  if (!it) setStatus('ended');
+                });
                 return;
               }
               if (st) setStatus(st);
             },
             onError: (e) => {
               const why = PLAYER_ERRORS[e.data] ?? `The video could not be played (error ${e.data}).`;
-              if (!next()) {
-                setStatus('error');
-                setError(why);
-              }
+              if (tryAlternative()) return;
+              next().then((it) => {
+                if (!it) {
+                  setStatus('error');
+                  setError(why);
+                }
+              });
             },
           },
         });
@@ -134,6 +185,8 @@ export function MediaProvider({ children }) {
     if (!text) throw new Error('Say or type what to search for.');
     setQuery(text);
     setKind(k);
+    played.current = new Set();
+    moreTried.current = new Set();
     setError(null);
     const id = videoIdFrom(text);
     if (id) {
@@ -268,7 +321,7 @@ function MediaDock({ media: m, host }) {
         </div>
         <Btn icon="skip_previous" label="Previous" onClick={m.prev} disabled={m.index <= 0} />
         <Btn icon={playing ? 'pause' : 'play_arrow'} label={playing ? 'Pause' : 'Play'} onClick={playing ? m.pause : m.resume} />
-        <Btn icon="skip_next" label="Next" onClick={m.next} disabled={m.index + 1 >= m.items.length} />
+        <Btn icon="skip_next" label="Next" onClick={() => m.next()} disabled={m.index + 1 >= m.items.length && !(m.kind === 'music' && m.current?.more)} />
         <Btn icon={m.muted ? 'volume_off' : 'volume_down'} label={m.muted ? 'Unmute' : 'Volume down'} onClick={() => (m.muted ? m.mute(false) : m.changeVolume(-15))} />
         <Btn icon="volume_up" label="Volume up" onClick={() => m.changeVolume(15)} />
         <Btn icon={large ? 'close_fullscreen' : 'open_in_full'} label={large ? 'Smaller' : 'Bigger'} onClick={() => m.setSize(large ? 'small' : 'large')} />
