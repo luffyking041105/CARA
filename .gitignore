@@ -46,6 +46,3 @@ __pycache__/
 # `python ml/run_training_pipeline.py`. Model cards, metrics, predictions and figures ARE versioned.
 /ml/models/**/*.joblib
 /ml/models/**/*.keras
-
-# Local sign-in data when LOCALAPPDATA is not set (normally kept in %LOCALAPPDATA%\CARA, outside the project)
-backend/.data/

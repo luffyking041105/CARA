@@ -100,14 +100,6 @@ function parsePlay(rest) {
 }
 
 const RULES = [
-  // ---- My YouTube (after "Sign in with Google")
-  [/^(?:(?:open|show(?: me)?|go to|list|what are)\s+)?(?:my|the)\s+(?:youtube\s+|you tube\s+)?subscriptions?(?: on youtube)?$|^(?:which|what) channels? (?:am i|do i) (?:subscribed to|follow)$/, () => ({ type: 'media', action: 'mine', what: 'subscriptions' })],
-  [/^(?:(?:open|show(?: me)?|go to|list)\s+)?my\s+(?:youtube\s+|you tube\s+)?playlists$/, () => ({ type: 'media', action: 'mine', what: 'playlists' })],
-  [/^(?:(?:open|show(?: me)?|go to)\s+)?(?:my\s+)?liked videos$|^(?:open|show(?: me)?)\s+(?:the\s+)?videos i liked$/, () => ({ type: 'media', action: 'mine', what: 'liked' })],
-  [/^play (?:my\s+)?liked videos$|^play (?:the\s+)?videos i liked$/, () => ({ type: 'media', action: 'mine', what: 'liked', play: true })],
-  [/^(open|show(?: me)?|play)\s+my\s+(.+?)\s+playlist$|^(open|show(?: me)?|play)\s+(?:my\s+)?playlist\s+(?:called\s+|named\s+)?(.+)$/, (m) => ({ type: 'media', action: 'myPlaylist', name: m[2] ?? m[4], play: (m[1] ?? m[3]) === 'play' })],
-  [/^(?:sign|log)\s+(?:me\s+)?(?:in|into|in to)\s+(?:youtube|you tube|google)(?: account)?$|^connect (?:my )?(?:youtube|you tube|google)(?: account)?$/, () => ({ type: 'media', action: 'googleSignIn' })],
-  [/^(?:sign|log)\s+(?:me\s+)?out\s+of\s+(?:youtube|you tube|google)(?: account)?$|^disconnect (?:my )?(?:youtube|you tube|google)(?: account)?$/, () => ({ type: 'media', action: 'googleSignOut' })],
   // ---- YouTube: home page and channels
   [/^(?:(?:open|show(?: me)?|go to|back to|go back to)\s+)?(?:the\s+)?(?:youtube|you tube)\s+(?:home|home page|homepage|main page|front page)$|^(?:open|show(?: me)?)\s+(?:what'?s\s+)?trending(?: on youtube| videos)?$/, () => ({ type: 'media', action: 'home' })],
   [/^(?:open|show(?: me)?|go to|take me to|play|visit|find)\s+(?:the\s+)?(?:youtube\s+|you tube\s+)?channel\s+(?:of\s+|called\s+|named\s+|for\s+)?(.+?)(?:\s+on\s+(?:youtube|you tube))?$/, (m) => ({ type: 'media', action: 'channel', query: m[1] })],
@@ -247,7 +239,7 @@ export function parseConfirm(text) {
 // Shown on the Settings page and read out (in short) when the driver asks for help.
 export const COMMAND_HELP = [
   { group: 'Screens', examples: ['Open settings', 'Go to the Vehicle Twin', 'Show me the engine', 'Open YouTube', 'Go back', 'Scroll down'] },
-  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Continue / Stop', 'Open YouTube home', 'Open the T-Series channel', 'Show my subscriptions', 'Play my liked videos', 'Open my Drive playlist', 'Close the video / Close YouTube', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
+  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Continue / Stop', 'Open YouTube home', 'Open the T-Series channel', 'Close the video / Close YouTube', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
   { group: "CARA's voice", examples: ['Increase the pitch', 'Speak slower', 'Change your voice', 'Reset your voice', 'Stop talking'] },
   { group: 'Settings', examples: ['Turn on auto save', 'Turn off explanations', 'Notify me about emergencies only', 'Open settings and increase the pitch'] },
   { group: 'Drive', examples: ['New scenario', 'Check everything again', 'Call me Asha', 'Rename my car to Blue Bolt', 'Clear my history', 'End the drive', 'Sign out'] },

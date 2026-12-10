@@ -66,45 +66,6 @@ Search needs a free **YouTube Data API v3** key (no payment card is needed; abou
 
 The key stays on the server; the browser only talks to `/apps/youtube/search`.
 
-## Sign in with Google (optional: "My YouTube" in the YouTube app)
-
-Once a driver signs in with Google, the YouTube app also shows that Google account's **subscriptions**,
-**playlists** and **liked videos** ("show my subscriptions", "play my liked videos", "open my Drive playlist").
-Access is **read-only** (`youtube.readonly`): CARA cannot post, like, subscribe or delete anything.
-
-**One-time setup**, in the same Google Cloud project as the YouTube key:
-
-1. https://console.cloud.google.com/ -> menu -> **Google Auth Platform** (older consoles: **APIs & Services -> OAuth
-   consent screen**) -> **Get started**.
-   - App name: `CARA`. Support e-mail: your own address.
-   - Audience: **External**.
-   - Contact e-mail: your own address. Accept the policy and press **Create**.
-2. **Audience -> Test users -> Add users**. Add the Google account that owns your YouTube channel.
-3. **Clients -> Create client**. Application type: **Desktop app**. Name: `CARA desktop`. Press **Create**.
-   Copy the **Client ID** and the **Client secret**.
-4. Add them to `backend/.env`, then restart CARA:
-   ```
-   YOUTUBE_OAUTH_CLIENT_ID=<client id>.apps.googleusercontent.com
-   YOUTUBE_OAUTH_CLIENT_SECRET=<client secret>
-   ```
-5. In CARA, open **Apps -> YouTube** and press **Sign in with Google**. Google's own page opens in a small window.
-   Choose the account, allow "See your YouTube account", and the window closes itself.
-
-**How it works.** Google's sign-in comes back to this laptop only, to `http://127.0.0.1:8000/` (a desktop-app
-"loopback" redirect, protected with PKCE and a one-time state).
-
-**Where your login is stored.** The long-lived token is kept in `%LOCALAPPDATA%\CARA\youtube_accounts.json`. It is
-encrypted with Windows DPAPI, so only your Windows user on this laptop can read it. It is never kept in git or
-Supabase. **Sign out** (on the YouTube screen, or "sign out of YouTube") cancels CARA's access at Google and deletes
-the token.
-
-**7-day limit.** While the Google Cloud app's publishing status is **Testing**, Google ends the sign-in after
-**7 days**. CARA then asks you to sign in again. To avoid that, press **Audience -> Publish app**. Google then shows
-"Google hasn't verified this app" when you sign in: choose **Advanced -> Go to CARA**. That is normal for a
-personal app that Google has not reviewed.
-
-Each "My YouTube" list costs 1 unit of the daily YouTube quota.
-
 ## Sign-in and test accounts
 
 Drivers sign in with a **login ID and password only**, and can create their own account on the sign-in page

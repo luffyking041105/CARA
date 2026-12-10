@@ -122,13 +122,6 @@ export const getInsights = (days = 30, opts) => request(`/insights?days=${days}`
 export const youtubeSearch = (q, kind = 'video', opts) =>
   request(`/apps/youtube/search?q=${encodeURIComponent(q)}&kind=${kind}&limit=8`, { timeoutMs: 15000, ...opts });
 export const youtubeStatus = (opts) => request('/apps/youtube/status', opts);
-// "Sign in with Google" for the YouTube app (read-only): status, start (Google's page address), sign out, and
-// the driver's own lists: subscriptions, playlists, liked videos, one playlist.
-export const youtubeAccount = (opts) => request('/apps/youtube/account', opts);
-export const youtubeConnect = (opts) => request('/apps/youtube/account/connect', { method: 'POST', ...opts });
-export const youtubeDisconnect = (opts) => request('/apps/youtube/account', { method: 'DELETE', ...opts });
-export const youtubeMine = (what, id, opts) =>
-  request(`/apps/youtube/mine/${what}${id ? `?id=${encodeURIComponent(id)}` : ''}`, { timeoutMs: 20000, ...opts });
 // The YouTube app's home (trending in the driver's country) and channel pages (by name or channel id).
 export const youtubeHome = (opts) => request('/apps/youtube/home', { timeoutMs: 15000, ...opts });
 export const youtubeChannel = ({ q, id }, opts) =>

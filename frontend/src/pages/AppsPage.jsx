@@ -76,67 +76,6 @@ function ChannelHeader({ c }) {
   );
 }
 
-// Channels (subscriptions) or playlists, numbered like videos so "open the second one" works by voice.
-function CardGrid({ cards, onOpen, round }) {
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4">
-      {cards.map((c, i) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onOpen(c)}
-          className="relative text-left rounded-xl bg-surface-container-low border border-surface-container-high p-3 hover:border-primary/60 flex flex-col items-center gap-2"
-        >
-          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-mono">{i + 1}</span>
-          {c.thumbnail ? (
-            <img src={c.thumbnail} alt="" loading="lazy" className={round ? 'w-20 h-20 rounded-full object-cover' : 'w-full aspect-video rounded-lg object-cover'} />
-          ) : (
-            <span className="material-symbols-outlined text-[40px] text-on-surface-variant" aria-hidden="true">playlist_play</span>
-          )}
-          <span className="text-sm text-on-surface font-medium text-center line-clamp-2">{c.title}</span>
-          {c.count != null && <span className="text-[11px] text-on-surface-variant">{c.count} videos</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// "Sign in with Google" (read-only): Google's own page opens in a small window. Shown only when it is set up.
-function GoogleAccount({ m, onProblem }) {
-  const [busy, setBusy] = useState(false);
-  const g = m.google;
-  if (!g) return null;
-  if (!g.configured) {
-    return <span className="text-[11px] text-on-surface-variant ml-auto">Sign in with Google: not set up yet (backend/README.md)</span>;
-  }
-  const run = (fn) => async () => {
-    setBusy(true);
-    onProblem(null);
-    try {
-      await fn();
-    } catch (e) {
-      onProblem(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (!g.connected) {
-    return (
-      <button type="button" disabled={busy} onClick={run(m.signInGoogle)} className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface text-sm font-semibold border border-outline-variant hover:border-primary/60 disabled:opacity-60">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
-        {busy ? 'Waiting for Google…' : 'Sign in with Google'}
-      </button>
-    );
-  }
-  return (
-    <span className="ml-auto flex items-center gap-2 text-xs text-on-surface-variant">
-      {g.account?.thumbnail && <img src={g.account.thumbnail} alt="" className="w-6 h-6 rounded-full" />}
-      <span className="text-on-surface font-semibold truncate max-w-[10rem]">{g.account?.title}</span>
-      <button type="button" disabled={busy} onClick={run(m.signOutGoogle)} className="underline hover:text-on-surface disabled:opacity-60">Sign out</button>
-    </span>
-  );
-}
-
 function YouTubeBrowser({ m, onProblem }) {
   const b = m.browse;
   const tried = useRef(false);
@@ -149,20 +88,6 @@ function YouTubeBrowser({ m, onProblem }) {
 
   const openChannel = (id) => m.openChannel({ id }).catch((e) => onProblem(e.message));
   const home = () => m.openHome().catch((e) => onProblem(e.message));
-  const mine = (what, extra) => m.openMine(what, extra).catch((e) => onProblem(e.message));
-  const connected = !!m.google?.connected;
-  const tab = (key, icon, label, onClick) => (
-    <button
-      key={key}
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${b?.type === key ? 'bg-primary/15 text-primary border-primary/40' : 'text-on-surface-variant border-outline-variant hover:text-on-surface'}`}
-    >
-      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
-      {label}
-    </button>
-  );
-  const mineTabs = ['home', 'subscriptions', 'playlists', 'liked'];
 
   if (!b) {
     return (
@@ -174,19 +99,22 @@ function YouTubeBrowser({ m, onProblem }) {
 
   return (
     <section aria-label={`YouTube: ${b.title}`} className="flex flex-col gap-4">
-      <nav className="flex flex-wrap items-center gap-2 text-sm" aria-label="YouTube">
-        {tab('home', 'home', 'Home', home)}
-        {connected && tab('subscriptions', 'subscriptions', 'Subscriptions', () => mine('subscriptions'))}
-        {connected && tab('playlists', 'video_library', 'Playlists', () => mine('playlists'))}
-        {connected && tab('liked', 'thumb_up', 'Liked', () => mine('liked'))}
-        {!mineTabs.includes(b.type) && (
+      <nav className="flex items-center gap-2 text-sm" aria-label="YouTube">
+        <button
+          type="button"
+          onClick={home}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${b.type === 'home' ? 'bg-primary/15 text-primary border-primary/40' : 'text-on-surface-variant border-outline-variant hover:text-on-surface'}`}
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+          Home
+        </button>
+        {b.type !== 'home' && (
           <>
             <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
             <span className="text-on-surface font-semibold truncate">{b.title}</span>
           </>
         )}
         {m.browsing && <span className="text-xs text-on-surface-variant ml-2">Loading…</span>}
-        <GoogleAccount m={m} onProblem={onProblem} />
       </nav>
 
       {b.type === 'channel' && b.channel && <ChannelHeader c={b.channel} />}
@@ -210,17 +138,7 @@ function YouTubeBrowser({ m, onProblem }) {
         </div>
       )}
 
-      {b.type === 'subscriptions' || b.type === 'playlists' ? (
-        b.cards.length ? (
-          <CardGrid
-            cards={b.cards}
-            round={b.type === 'subscriptions'}
-            onOpen={(c) => (b.type === 'subscriptions' ? openChannel(c.id) : mine('playlist', { id: c.id, title: c.title }))}
-          />
-        ) : (
-          <p className="text-sm text-on-surface-variant">{b.type === 'subscriptions' ? 'No subscriptions on this account.' : 'No playlists on this account.'}</p>
-        )
-      ) : b.type === 'home' ? (
+      {b.type === 'home' ? (
         b.sections.map((sec, k) => {
           const offset = b.sections.slice(0, k).reduce((n, x) => n + x.items.length, 0);
           return (

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
 
 from cara_core import CaraAggregator, DriverTwin, EnvironmentTwin, VehicleTwin, driver_from_state, evaluate_decision
 from cara_core import demo_scenarios as demo
@@ -35,7 +35,6 @@ from .conversation import Conversation, first_name
 from .explainer import Explainer
 from .storage import StorageError, SupabaseStore, load_env_file
 from .youtube import YouTubeError, YouTubeSearch
-from .youtube_account import GoogleYouTubeAccount, result_page
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("cara.api")
@@ -53,7 +52,6 @@ async def lifespan(_: FastAPI):
                                   os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     app.state.explainer = Explainer.from_env()
     app.state.youtube = YouTubeSearch(os.environ.get("YOUTUBE_API_KEY"))
-    app.state.google = GoogleYouTubeAccount.from_env()
     app.state.conversation = Conversation.from_env()
     log.info("storage: %s", "Supabase configured" if app.state.store.enabled else "disabled (no SUPABASE_URL / key)")
     if settings.PRELOAD_MODELS:
@@ -137,20 +135,8 @@ def explain_facts(body: s.ExplainIn):
 
 # ---------------------------------------------------------------- service
 @app.get("/", tags=["service"])
-def root(state: str | None = Query(None, max_length=200), code: str | None = Query(None, max_length=2000),
-         error: str | None = Query(None, max_length=200)):
-    """Service info. Also where Google's sign-in window comes back to (Google allows only this laptop's root
-    address for desktop apps): with `state`, it finishes "Sign in with Google" for the YouTube app."""
-    if state is None:
-        return {"service": "CARA API", "version": settings.API_VERSION, "docs": "/docs", "health": "/health"}
-    if error or not code:
-        msg = "You cancelled the sign-in." if error == "access_denied" else f"Google did not sign you in ({error or 'no code'})."
-        return HTMLResponse(result_page(False, msg), status_code=400)
-    try:
-        account = app.state.google.finish(state, code)
-    except YouTubeError as e:
-        return HTMLResponse(result_page(False, str(e)), status_code=e.status)
-    return HTMLResponse(result_page(True, f"CARA can now show {account['title']}'s subscriptions, playlists and liked videos."))
+def root():
+    return {"service": "CARA API", "version": settings.API_VERSION, "docs": "/docs", "health": "/health"}
 
 
 @app.get("/health", tags=["service"])
@@ -455,49 +441,6 @@ def youtube_channel(q: str | None = Query(None, max_length=120),
         raise HTTPException(429, "Too many searches. Wait a few minutes.")
     try:
         return app.state.youtube.channel(query=q, channel_id=id)
-    except YouTubeError as e:
-        raise HTTPException(e.status, str(e)) from None
-
-
-# ---- "My YouTube": Google sign-in (read-only), per CARA driver; tokens stay on this laptop (app/youtube_account.py)
-@app.get("/apps/youtube/account", tags=["apps"])
-def youtube_account(user: dict = Depends(current_user)):
-    """Is Google sign-in set up on this server, and is this driver signed in (which YouTube account)?"""
-    return app.state.google.status(user["id"])
-
-
-@app.post("/apps/youtube/account/connect", tags=["apps"])
-def youtube_connect(user: dict = Depends(current_user)):
-    """Start "Sign in with Google": the address of Google's own sign-in page (open it in a new window)."""
-    try:
-        return {"url": app.state.google.start(user["id"])}
-    except YouTubeError as e:
-        raise HTTPException(e.status, str(e)) from None
-
-
-@app.delete("/apps/youtube/account", tags=["apps"])
-def youtube_disconnect(user: dict = Depends(current_user)):
-    """Sign out of YouTube: revoke CARA's access at Google and delete it from this laptop."""
-    app.state.google.disconnect(user["id"])
-    return {"connected": False}
-
-
-@app.get("/apps/youtube/mine/{what}", tags=["apps"])
-def youtube_mine(what: Literal["subscriptions", "playlists", "liked", "playlist"],
-                 id: str | None = Query(None, max_length=64, pattern=r"^[A-Za-z0-9_-]{2,64}$"),
-                 user: dict = Depends(current_user)):
-    """The signed-in driver's subscriptions (channels), playlists, liked videos, or one playlist's videos (`id`)."""
-    g = app.state.google
-    try:
-        if what == "subscriptions":
-            return {"channels": g.subscriptions(user["id"])}
-        if what == "playlists":
-            return {"playlists": g.playlists(user["id"])}
-        if what == "liked":
-            return {"items": g.liked(user["id"])}
-        if not id:
-            raise HTTPException(422, "Which playlist? (id)")
-        return {"items": g.playlist(user["id"], id)}
     except YouTubeError as e:
         raise HTTPException(e.status, str(e)) from None
 

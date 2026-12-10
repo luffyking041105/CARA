@@ -139,14 +139,3 @@ test('YouTube home and channels', () => {
   assert.equal(one('open channel mr beast on youtube').query, 'mr beast');
   assert.equal(one('open youtube').path, '/apps/youtube');   // the YouTube screen (its home loads there)
 });
-
-test('My YouTube (after Sign in with Google)', () => {
-  assert.equal(one('show my subscriptions').what, 'subscriptions');
-  assert.equal(one('open my playlists').what, 'playlists');
-  assert.deepEqual(one('play my liked videos'), { type: 'media', action: 'mine', what: 'liked', play: true });
-  assert.deepEqual(one('open my drive songs playlist'), { type: 'media', action: 'myPlaylist', name: 'drive songs', play: false });
-  assert.equal(one('play my playlist road trip').play, true);
-  assert.equal(one('sign in to youtube').action, 'googleSignIn');
-  assert.equal(one('sign out of youtube').action, 'googleSignOut');
-  assert.equal(one('sign out').type, 'signout');            // CARA's own sign-out is unchanged
-});
