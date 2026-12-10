@@ -314,11 +314,37 @@ export function CaraVoiceProvider({ children }) {
         }
       }
       case 'pick': {
-        const n = m.items.length;
+        // the numbered list on screen: the YouTube app's home / channel / search, otherwise the play list
+        const onYouTube = r.current.pathname.startsWith('/apps/youtube') && m.browse?.items?.length;
+        const list = onYouTube ? m.browse.items : m.items;
+        const n = list.length;
         if (!n) return done('There are no results yet. Say, for example, "search YouTube for cricket highlights".');
         const i = c.index < 0 ? n - 1 : c.index;
-        if (i >= n) return done(`There are only ${n} results.`);
-        return done(`Playing ${title(m.playIndex(i))}.`);
+        if (i >= n) return done(`There are only ${n} videos here.`);
+        return done(`Playing ${title(m.playIndex(i, list))}.`);
+      }
+      case 'home': {
+        navigate('/apps/youtube');
+        try {
+          const all = await m.openHome();
+          return done(all.length
+            ? `Here is YouTube: what's trending now. Say "play" and a number, open a channel, or search for something.`
+            : "YouTube's trending list is empty right now. Search for something instead.");
+        } catch (e) {
+          return done(spokenError(e));
+        }
+      }
+      case 'channel': {
+        navigate('/apps/youtube');
+        try {
+          const r2 = await m.openChannel({ q: c.query });
+          const n = r2.items.length;
+          return done(n
+            ? `Here is ${r2.channel.title}'s channel, with ${n} recent videos. The newest is ${title(r2.items[0])}. Say "play the first one", or another number.`
+            : `I opened ${r2.channel.title}'s channel, but none of its recent videos can be played here.`);
+        } catch (e) {
+          return done(spokenError(e));
+        }
       }
       case 'resume':
         return m.resume() ? done('Playing.') : done('Nothing is playing right now. Say "play" and a song name.');
@@ -446,7 +472,8 @@ export function CaraVoiceProvider({ children }) {
       // While music or a video plays, the microphone also hears it (lyrics end up in the transcript). Only the driver's
       // request is kept: what follows "CARA", or a clear player control such as "close the video" or "pause".
       if (text && r.current.media.isPlaying()) {
-        const found = findCommandInNoise(text);
+        // the recogniser's other guesses too: the first one may be the lyrics, a later one the driver
+        const found = [text, ...s.alternatives()].map(findCommandInNoise).find((f) => f?.commands) ?? findCommandInNoise(text);
         if (!found) continue;
         if (found.commands) text = found.text;
         else if (found.chat) text = found.chat;
@@ -467,8 +494,11 @@ export function CaraVoiceProvider({ children }) {
           if (f?.commands) text = f.text;
         }
       }
+      // The recogniser's first guess is not a command but another guess is ("paws" / "pause"): use that one.
+      if (text && !r.current.media.isPlaying() && !parseCommands(text)) text = s.alternatives().find((a) => parseCommands(a)) ?? text;
       if (!text) {
-        if (r.current.media.isPlaying()) continue; // never pause or check in while music plays
+        // never stop listening or check in while a song or video is open (playing or paused: "continue" must work)
+        if (r.current.media.current) continue;
         silent += 1;
         if (silent >= MAX_SILENT_LISTENS) {
           setPaused(true);

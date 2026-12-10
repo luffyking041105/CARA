@@ -65,6 +65,7 @@ export default function useSpeech() {
   const [interim, setInterim] = useState('');
   const [lastIssue, setLastIssue] = useState(null); // plain-language note about the last voice problem
   const recRef = useRef(null);
+  const alternativesRef = useRef([]); // every guess for the last thing heard (the first is what listen() returned)
   const utterRef = useRef(null);
   const voicesRef = useRef([]);
   const voiceNameRef = useRef('');
@@ -163,13 +164,20 @@ export default function useSpeech() {
       recRef.current = rec;
       rec.lang = 'en-US';
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
+      rec.maxAlternatives = 4; // the recogniser's other guesses: used when the first guess is not a command
       let finalText = '';
+      let altTexts = [];
+      alternativesRef.current = [];
       let failed = false;
       rec.onresult = (e) => {
         let live = '';
         for (let i = e.resultIndex; i < e.results.length; i += 1) {
-          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+          if (e.results[i].isFinal) {
+            const res = e.results[i];
+            finalText += res[0].transcript;
+            const n = Math.max(altTexts.length, res.length);
+            altTexts = Array.from({ length: n }, (_, j) => (altTexts[j] ?? altTexts[0] ?? '') + res[Math.min(j, res.length - 1)].transcript);
+          }
           else live += e.results[i][0].transcript;
         }
         setInterim(finalText + live);
@@ -189,6 +197,7 @@ export default function useSpeech() {
         if (recRef.current === rec) recRef.current = null;
         setListening(false);
         setInterim('');
+        alternativesRef.current = [...new Set(altTexts.map((x) => x.trim()).filter(Boolean))];
         if (!failed) resolve(finalText.trim());
       };
       try {
@@ -245,6 +254,7 @@ export default function useSpeech() {
     stopSpeaking,
     speaking,
     listen,
+    alternatives: () => alternativesRef.current,
     stopListening,
     listening,
     interim,

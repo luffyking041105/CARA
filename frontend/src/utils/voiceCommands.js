@@ -91,7 +91,7 @@ function parsePlay(rest) {
   if ((m = q.match(/^(?:the\s+|a\s+)?(?:song|track|tune)\s+(?:called\s+)?(.+)$/))) {
     return { type: 'media', action: 'play', query: m[1], kind: 'music', app: app ?? 'music' };
   }
-  if (/^(?:some\s+|a\s+)?(?:music|songs?|something|tunes|my music|the music|it|the video|video|youtube|that)?$/.test(q)) {
+  if (/^(?:some\s+|a\s+)?(?:music|songs?|something|tunes|my music|the music|it|the video|video|youtube|that|this|again|it again|the song|this song|that song|the track|this video|that video)?$/.test(q)) {
     return { type: 'media', action: 'play', query: null, kind, app };
   }
   if (GAMES.test(q)) return null;
@@ -100,14 +100,18 @@ function parsePlay(rest) {
 }
 
 const RULES = [
+  // ---- YouTube: home page and channels
+  [/^(?:(?:open|show(?: me)?|go to|back to|go back to)\s+)?(?:the\s+)?(?:youtube|you tube)\s+(?:home|home page|homepage|main page|front page)$|^(?:open|show(?: me)?)\s+(?:what'?s\s+)?trending(?: on youtube| videos)?$/, () => ({ type: 'media', action: 'home' })],
+  [/^(?:open|show(?: me)?|go to|take me to|play|visit|find)\s+(?:the\s+)?(?:youtube\s+|you tube\s+)?channel\s+(?:of\s+|called\s+|named\s+|for\s+)?(.+?)(?:\s+on\s+(?:youtube|you tube))?$/, (m) => ({ type: 'media', action: 'channel', query: m[1] })],
+  [/^(?:open|show(?: me)?|go to|take me to|play|visit|find)\s+(?:the\s+)?(.+?)(?:'s)?\s+(?:youtube\s+|you tube\s+)?channel(?:\s+on\s+(?:youtube|you tube))?$/, (m) => ({ type: 'media', action: 'channel', query: m[1] })],
   // ---- media: which result to play
   [new RegExp(`^(?:play|choose|pick|select|open|start)\\s+(?:the\\s+)?(?:number\\s+)?(${ORD_RE})(?:\\s+(?:one|video|song|result|option))?$`), (m) => ({ type: 'media', action: 'pick', index: ORD[m[1]] })],
   [new RegExp(`^(?:the\\s+)?(${ORD_RE})\\s+(?:one|video|song|result|option)$`), (m) => ({ type: 'media', action: 'pick', index: ORD[m[1]] })],
   // ---- media controls
   [/^(?:close|exit|quit|hide|shut|shut down|leave|get out of)\s+(?:the |this |my )?(?:video|videos|youtube|you tube|music|song|player|video player|music player|youtube app|you tube app|music app|app|media)$|^(?:close|hide) (?:it|this|that)$/, () => ({ type: 'media', action: 'close' })],
-  [/^(?:pause|hold on|pause it|pause (?:the |this )?(?:music|video|song|youtube|playback|track))$/, () => ({ type: 'media', action: 'pause' })],
+  [/^(?:pause|pose|paws|pause it|hold on|hold it|wait|pause (?:the |this )?(?:music|video|song|youtube|playback|track)|stop for a (?:moment|second|bit))$/, () => ({ type: 'media', action: 'pause' })],
   [/^(?:stop|stop it|stop (?:the |this )?(?:music|video|song|playing|playback|youtube|track)|turn off (?:the )?(?:music|video))$/, () => ({ type: 'media', action: 'stop' })],
-  [/^(?:resume|unpause|continue playing|keep playing|play|resume (?:the )?(?:music|video|song|playback)|continue (?:the )?(?:music|video|song))$/, () => ({ type: 'media', action: 'resume' })],
+  [/^(?:resume|unpause|un pause|continue|continue playing|keep playing|keep going|carry on|go on|go ahead and play|play|play on|start playing|start again|play again|resume (?:it|the (?:music|video|song|playback|track)|playing|playback)|continue (?:it|the (?:music|video|song|track)|with the (?:music|video|song))|unpause (?:it|the (?:music|video|song)))$/, () => ({ type: 'media', action: 'resume' })],
   [/^(?:next|skip|next (?:one|song|video|track)|skip (?:this|it|this one|the song|this song|this video|the video|this track)|play (?:the )?next(?: one| song| video| track)?)$/, () => ({ type: 'media', action: 'next' })],
   [/^(?:previous|previous (?:one|song|video|track)|play (?:the )?previous(?: one| song| video| track)?|last (?:song|video|track))$/, () => ({ type: 'media', action: 'prev' })],
   [/^(?:restart|replay|play (?:it|this|that) again|start (?:it|the song|the video|this) (?:again|over)|from the (?:start|beginning))$/, () => ({ type: 'media', action: 'restart' })],
@@ -235,7 +239,7 @@ export function parseConfirm(text) {
 // Shown on the Settings page and read out (in short) when the driver asks for help.
 export const COMMAND_HELP = [
   { group: 'Screens', examples: ['Open settings', 'Go to the Vehicle Twin', 'Show me the engine', 'Open YouTube', 'Go back', 'Scroll down'] },
-  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Resume / Stop', 'Close the video / Close YouTube', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
+  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Continue / Stop', 'Open YouTube home', 'Open the T-Series channel', 'Close the video / Close YouTube', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
   { group: "CARA's voice", examples: ['Increase the pitch', 'Speak slower', 'Change your voice', 'Reset your voice', 'Stop talking'] },
   { group: 'Settings', examples: ['Turn on auto save', 'Turn off explanations', 'Notify me about emergencies only', 'Open settings and increase the pitch'] },
   { group: 'Drive', examples: ['New scenario', 'Check everything again', 'Call me Asha', 'Rename my car to Blue Bolt', 'Clear my history', 'End the drive', 'Sign out'] },

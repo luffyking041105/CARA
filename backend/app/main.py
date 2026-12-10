@@ -413,10 +413,36 @@ def youtube_search(q: str = Query(..., min_length=1, max_length=120),
     if not YOUTUBE_LIMIT.hit(user["id"]):
         raise HTTPException(429, "Too many searches. Wait a few minutes.")
     try:
+        if kind == "video":     # the YouTube app: videos (no Shorts) and matching channels
+            page = app.state.youtube.search_page(q, limit=max(limit, 12))
+            return {"query": q, "kind": kind, "items": page["items"], "channels": page["channels"]}
         items = app.state.youtube.search(q, kind=kind, limit=limit)
     except YouTubeError as e:
         raise HTTPException(e.status, str(e)) from None
-    return {"query": q, "kind": kind, "items": items}
+    return {"query": q, "kind": kind, "items": items, "channels": []}
+
+
+@app.get("/apps/youtube/home", tags=["apps"])
+def youtube_home(user: dict = Depends(current_user)):
+    """The YouTube app's home: most popular videos and music in the driver's country (YOUTUBE_REGION, default IN).
+    YouTube's personalised home page is not available to other apps."""
+    try:
+        return app.state.youtube.home(os.environ.get("YOUTUBE_REGION", "IN").upper()[:2])
+    except YouTubeError as e:
+        raise HTTPException(e.status, str(e)) from None
+
+
+@app.get("/apps/youtube/channel", tags=["apps"])
+def youtube_channel(q: str | None = Query(None, max_length=120),
+                    id: str | None = Query(None, max_length=64, pattern=r"^UC[A-Za-z0-9_-]{10,40}$"),
+                    user: dict = Depends(current_user)):
+    """A channel's page and latest playable videos, by name (`q`, e.g. "T-Series") or by channel id."""
+    if not YOUTUBE_LIMIT.hit(user["id"]):
+        raise HTTPException(429, "Too many searches. Wait a few minutes.")
+    try:
+        return app.state.youtube.channel(query=q, channel_id=id)
+    except YouTubeError as e:
+        raise HTTPException(e.status, str(e)) from None
 
 
 @app.post("/auth/refresh", tags=["account"])

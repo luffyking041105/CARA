@@ -140,6 +140,67 @@ class TestMusicResults(unittest.TestCase):
         self.assertEqual([x["id"] for x in out], ["y"])
 
 
+class FakeYouTubeApi:
+    """Answers search / videos / channels / playlistItems like the real API (shapes copied from real responses)."""
+
+    def __init__(self):
+        self.requests = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        p, path = request.url.params, request.url.path
+        snip = lambda t, ch="Chan": {"title": t, "channelTitle": ch, "thumbnails": {"medium": {"url": f"https://i/{t}.jpg"}}}
+        if path.endswith("/search") and p.get("type") == "video,channel":
+            return httpx.Response(200, json={"items": [
+                {"id": {"kind": "youtube#channel", "channelId": "UCbeast0000000000000000"}, "snippet": snip("MrBeast")},
+                {"id": {"kind": "youtube#video", "videoId": "v1"}, "snippet": snip("Big video", "MrBeast")},
+                {"id": {"kind": "youtube#video", "videoId": "v2"}, "snippet": snip("A Short #shorts", "MrBeast")},
+                {"id": {"kind": "youtube#video", "videoId": "v3"}, "snippet": snip("Not embeddable", "MrBeast")}]})
+        if path.endswith("/search") and p.get("type") == "channel":
+            return httpx.Response(200, json={"items": [{"id": {"kind": "youtube#channel", "channelId": "UCtseries000000000000000"}}]})
+        if path.endswith("/channels"):
+            return httpx.Response(200, json={"items": [{"id": p["id"], "snippet": {**snip("T-Series"), "customUrl": "@tseries"},
+                                                        "statistics": {"subscriberCount": "317000000", "videoCount": "24000"},
+                                                        "contentDetails": {"relatedPlaylists": {"uploads": "UUtseries"}}}]})
+        if path.endswith("/playlistItems"):
+            return httpx.Response(200, json={"items": [{"snippet": snip("Song A"), "contentDetails": {"videoId": "s1"}},
+                                                       {"snippet": snip("Song B"), "contentDetails": {"videoId": "s2"}}]})
+        if path.endswith("/videos") and p.get("chart") == "mostPopular":
+            name = "music" if p.get("videoCategoryId") == "10" else "trend"
+            return httpx.Response(200, json={"items": [{"id": f"{name}1", "snippet": snip(f"{name} one"), **length(300),
+                                                        "statistics": {"viewCount": "1500000"}}]})
+        if path.endswith("/videos"):
+            det = {"v1": length(600), "v2": length(30), "v3": length(200, embeddable=False), "s1": length(240), "s2": length(45)}
+            return httpx.Response(200, json={"items": [{"id": i, **det[i]} for i in p["id"].split(",") if i in det]})
+        return httpx.Response(404, json={})
+
+
+class TestYouTubeApp(unittest.TestCase):
+    def setUp(self):
+        self.fake = FakeYouTubeApi()
+        self.yt = YouTubeSearch("k", client=httpx.Client(transport=httpx.MockTransport(self.fake)))
+
+    def test_search_page_has_channels_and_no_shorts(self):
+        page = self.yt.search_page("mr beast")
+        self.assertEqual([c["title"] for c in page["channels"]], ["MrBeast"])
+        self.assertEqual([v["id"] for v in page["items"]], ["v1"])          # no Short, no unplayable video
+        self.assertEqual(page["items"][0]["seconds"], 600)
+
+    def test_channel_by_name(self):
+        r = self.yt.channel("T-Series")
+        self.assertEqual((r["channel"]["title"], r["channel"]["handle"], r["channel"]["subscribers"]), ("T-Series", "@tseries", "317M"))
+        self.assertEqual([v["id"] for v in r["items"]], ["s1"])
+        self.assertEqual(r["items"][0]["channel"], "T-Series")
+        before = len(self.fake.requests)
+        self.yt.channel("t-series")                                           # cached: no quota used
+        self.assertEqual(len(self.fake.requests), before)
+
+    def test_home_sections(self):
+        h = self.yt.home("IN")
+        self.assertEqual([s["title"] for s in h["sections"]], ["Trending in India", "Trending music"])
+        self.assertEqual(h["sections"][0]["items"][0]["views"], "1.5M")
+
+
 class FakeAuth:
     enabled = True
 
@@ -179,6 +240,18 @@ class TestYouTubeApi(unittest.TestCase):
         r = self.client.get("/apps/youtube/search?q=x", headers=H)
         self.assertEqual(r.status_code, 503)
         self.assertEqual(self.client.get("/apps/youtube/status", headers=H).json(), {"search_enabled": False})
+
+    def test_home_and_channel_routes(self):
+        H = {"Authorization": "Bearer tok"}
+        app.state.youtube = YouTubeSearch("k", client=httpx.Client(transport=httpx.MockTransport(FakeYouTubeApi())))
+        self.assertEqual(self.client.get("/apps/youtube/home").status_code, 401)
+        self.assertEqual(len(self.client.get("/apps/youtube/home", headers=H).json()["sections"]), 2)
+        r = self.client.get("/apps/youtube/channel?q=T-Series", headers=H)
+        self.assertEqual(r.json()["channel"]["title"], "T-Series")
+        self.assertEqual(self.client.get("/apps/youtube/channel?id=not-an-id", headers=H).status_code, 422)
+        self.assertEqual(self.client.get("/apps/youtube/channel", headers=H).status_code, 422)
+        r = self.client.get("/apps/youtube/search?q=mr%20beast&kind=video", headers=H)
+        self.assertEqual(r.json()["channels"][0]["title"], "MrBeast")
 
 
 if __name__ == "__main__":

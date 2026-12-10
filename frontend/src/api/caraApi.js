@@ -122,6 +122,10 @@ export const getInsights = (days = 30, opts) => request(`/insights?days=${days}`
 export const youtubeSearch = (q, kind = 'video', opts) =>
   request(`/apps/youtube/search?q=${encodeURIComponent(q)}&kind=${kind}&limit=8`, { timeoutMs: 15000, ...opts });
 export const youtubeStatus = (opts) => request('/apps/youtube/status', opts);
+// The YouTube app's home (trending in the driver's country) and channel pages (by name or channel id).
+export const youtubeHome = (opts) => request('/apps/youtube/home', { timeoutMs: 15000, ...opts });
+export const youtubeChannel = ({ q, id }, opts) =>
+  request(`/apps/youtube/channel?${id ? `id=${encodeURIComponent(id)}` : `q=${encodeURIComponent(q)}`}`, { timeoutMs: 20000, ...opts });
 
 // ---------------------------------------------------------------- account (sign-in, profile, avatar)
 export const postLogin = (loginId, password) =>

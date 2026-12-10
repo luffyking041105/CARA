@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { youtubeSearch, youtubeStatus } from '../api/caraApi';
+import { youtubeChannel, youtubeHome, youtubeSearch, youtubeStatus } from '../api/caraApi';
 import { useAuth } from './AuthContext';
 import { PLAYER_ERRORS, loadYouTubeApi, videoIdFrom } from '../utils/youtube';
 
@@ -32,6 +32,10 @@ export function MediaProvider({ children }) {
   const [muted, setMuted] = useState(false);
   const [searchEnabled, setSearchEnabled] = useState(null);
   const [nonce, setNonce] = useState(0); // bump to (re)load the current video
+  // What the YouTube app shows (separate from the play queue `items`, so browsing never changes "next song"):
+  // { type: 'home' | 'search' | 'channel', title, items, sections?, channels?, channel? }
+  const [browse, setBrowse] = useState(null);
+  const [browsing, setBrowsing] = useState(false);
 
   const host = useRef(null);
   const player = useRef(null);
@@ -60,6 +64,12 @@ export function MediaProvider({ children }) {
     if (!n) return null;
     const k = i < 0 ? n - 1 : i;
     if (k >= n) return null;
+    if (list !== s.current.items) {
+      setItems(list); // playing from a list on screen: it becomes the play queue
+      setKind(list[k].song ? 'music' : 'video');
+      played.current = new Set();
+      moreTried.current = new Set();
+    }
     setIndex(k);
     setCurrent(list[k]);
     if (list[k].song) played.current.add(list[k].song);
@@ -198,6 +208,7 @@ export function MediaProvider({ children }) {
     try {
       const r = await youtubeSearch(text, k);
       setItems(r.items);
+      if (k === 'video') setBrowse({ type: 'search', title: `Results for "${text}"`, items: r.items, channels: r.channels ?? [] });
       return r.items;
     } catch (e) {
       const msg = e.message.replace(/^API error \d+: /, '');
@@ -206,6 +217,40 @@ export function MediaProvider({ children }) {
       throw new Error(msg);
     } finally {
       setSearching(false);
+    }
+  }, []);
+
+  // The YouTube app's home: trending in the driver's country. Numbered straight through the sections, so
+  // "play the fifth one" works across them. Loaded again only when asked (the server caches it for 30 minutes).
+  const openHome = useCallback(async () => {
+    setBrowsing(true);
+    setError(null);
+    try {
+      const r = await youtubeHome();
+      const sections = r.sections ?? [];
+      const all = sections.flatMap((x) => x.items);
+      setBrowse({ type: 'home', title: 'Home', items: all, sections });
+      return all;
+    } catch (e) {
+      const msg = e.message.replace(/^API error \d+: /, '');
+      if (e.status === 503) setSearchEnabled(false);
+      throw new Error(msg);
+    } finally {
+      setBrowsing(false);
+    }
+  }, []);
+
+  // A channel's page, by name ("T-Series") or by id (a channel card from a search).
+  const openChannel = useCallback(async ({ q, id }) => {
+    setBrowsing(true);
+    try {
+      const r = await youtubeChannel({ q, id });
+      setBrowse({ type: 'channel', title: r.channel.title, items: r.items, channel: r.channel });
+      return r;
+    } catch (e) {
+      throw new Error(e.message.replace(/^API error \d+: /, ''));
+    } finally {
+      setBrowsing(false);
     }
   }, []);
 
@@ -267,10 +312,11 @@ export function MediaProvider({ children }) {
     () => ({
       items, index, current, status, error, query, kind, searching, size, volume, muted, searchEnabled,
       search, play, playIndex, next, prev, pause, resume, stop, restart, setVolume, changeVolume, mute, duck, setSize,
-      isPlaying,
+      isPlaying, browse, browsing, openHome, openChannel,
     }),
     [items, index, current, status, error, query, kind, searching, size, volume, muted, searchEnabled, search, play,
-      playIndex, next, prev, pause, resume, stop, restart, setVolume, changeVolume, mute, duck, isPlaying],
+      playIndex, next, prev, pause, resume, stop, restart, setVolume, changeVolume, mute, duck, isPlaying, browse, browsing,
+      openHome, openChannel],
   );
 
   return (

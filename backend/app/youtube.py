@@ -25,8 +25,12 @@ import httpx
 
 SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
+PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
+SHORT_S = 60                          # the YouTube app (videos) hides Shorts: they are made for phones, not this player
 CACHE_S = 3600
 MUSIC_CATEGORY = "10"
+REGION_NAMES = {"IN": "India", "US": "the US", "GB": "the UK", "AE": "the UAE", "SG": "Singapore", "AU": "Australia"}
 MUSIC_CANDIDATES = 25                 # one search costs 100 units whatever maxResults is: fetch more, keep the best
 SONG_MIN_S, SONG_MAX_S = 70, 12 * 60  # shorter = Shorts and clips; longer = mixes, "1 hour" loops, full albums
 
@@ -176,6 +180,46 @@ def music_results(items: list[dict], details: dict[str, dict], query: str, limit
     return result[:limit]
 
 
+def _thumb(sn: dict) -> str | None:
+    thumbs = sn.get("thumbnails") or {}
+    return (thumbs.get("medium") or thumbs.get("high") or thumbs.get("default") or {}).get("url")
+
+
+def _count(n: str | int | None) -> str | None:
+    """1234567 -> "1.2M" (subscribers, views)."""
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return None
+    for size, unit in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")):
+        if n >= size:
+            return f"{n / size:.1f}".rstrip("0").rstrip(".") + unit
+    return str(n)
+
+
+def _video(vid: str, sn: dict, channel: str | None = None) -> dict:
+    return {"id": vid, "title": html.unescape(sn.get("title", "")),
+            "channel": html.unescape(channel if channel is not None else sn.get("channelTitle", "")),
+            "thumbnail": _thumb(sn), "published": sn.get("publishedAt")}
+
+
+def playable_videos(rows: list[dict], details: dict[str, dict], keep_shorts: bool = False) -> list[dict]:
+    """Keep videos YouTube lets other sites play, add their length and views, and drop Shorts (unless asked)."""
+    out = []
+    for r in rows:
+        d = details.get(r["id"])
+        if d is None or d.get("status", {}).get("embeddable") is False:
+            continue
+        if d.get("status", {}).get("privacyStatus") == "private":
+            continue
+        secs = _iso_seconds(d.get("contentDetails", {}).get("duration"))
+        short = "#short" in r["title"].lower() or (secs is not None and 0 < secs <= SHORT_S)
+        if short and not keep_shorts:
+            continue
+        out.append({**r, "seconds": secs, "views": _count(d.get("statistics", {}).get("viewCount"))})
+    return out
+
+
 def _item(it: dict) -> dict | None:
     vid = (it.get("id") or {}).get("videoId")
     if not vid:
@@ -198,12 +242,124 @@ class YouTubeSearch:
     def enabled(self) -> bool:
         return self._key is not None
 
+    def _cached(self, key: tuple):
+        with self._lock:
+            hit = self._cache.get(key)
+            if hit and hit[0] > time.monotonic():
+                return hit[1]
+        return None
+
+    def _store(self, key: tuple, value, seconds: int = CACHE_S):
+        with self._lock:
+            if len(self._cache) > 500:
+                self._cache.clear()
+            self._cache[key] = (time.monotonic() + seconds, value)
+        return value
+
+    def _need_key(self):
+        if not self.enabled:
+            raise YouTubeError(NO_KEY, 503)
+
+    def _details(self, ids: list[str]) -> dict[str, dict]:
+        """Length, views and "may other sites play it" for up to 50 videos: 1 quota unit."""
+        if not ids:
+            return {}
+        found = self._get(VIDEOS_URL, {"part": "contentDetails,status,statistics", "id": ",".join(ids[:50]),
+                                       "key": self._key})
+        return {v["id"]: v for v in found.get("items", [])}
+
+    def search_page(self, query: str, limit: int = 12) -> dict:
+        """The YouTube app's search: videos (no Shorts, playable here) and up to 3 matching channels, in ONE search
+        (100 units) plus one videos.list (1 unit)."""
+        q = " ".join(query.split())[:120]
+        if not q:
+            raise YouTubeError("Say or type what to search for.", 422)
+        self._need_key()
+        key = ("page", q.lower(), limit)
+        if (hit := self._cached(key)) is not None:
+            return hit
+        found = self._get(SEARCH_URL, {"part": "snippet", "q": q, "type": "video,channel", "maxResults": min(50, limit + 8),
+                                       "safeSearch": "moderate", "key": self._key})
+        rows, channels = [], []
+        for it in found.get("items", []):
+            kind = (it.get("id") or {}).get("kind")
+            sn = it.get("snippet") or {}
+            if kind == "youtube#video":
+                rows.append(_video(it["id"]["videoId"], sn))
+            elif kind == "youtube#channel" and len(channels) < 3:
+                channels.append({"id": it["id"]["channelId"], "title": html.unescape(sn.get("title", "")),
+                                 "thumbnail": _thumb(sn), "description": html.unescape(sn.get("description", ""))[:160]})
+        items = playable_videos(rows, self._details([r["id"] for r in rows]))[:limit]
+        return self._store(key, {"items": items, "channels": channels})
+
+    def home(self, region: str = "IN", limit: int = 12) -> dict:
+        """YouTube's most popular videos and music in the driver's country (2 quota units; cached 30 minutes).
+        YouTube's own personalised home page is not available to other apps."""
+        self._need_key()
+        key = ("home", region, limit)
+        if (hit := self._cached(key)) is not None:
+            return hit
+        sections = []
+        for title, extra in ((f"Trending in {REGION_NAMES.get(region, region)}", {}),
+                             ("Trending music", {"videoCategoryId": MUSIC_CATEGORY})):
+            try:
+                found = self._get(VIDEOS_URL, {"part": "snippet,contentDetails,status,statistics", "chart": "mostPopular",
+                                               "regionCode": region, "maxResults": limit + 6, "key": self._key, **extra})
+            except YouTubeError as e:
+                if e.status == 429 or "API key" in str(e):
+                    raise   # quota used up / key refused: say so
+                continue    # e.g. no music chart for this country
+            vids = found.get("items", [])
+            rows = [_video(v["id"], v.get("snippet") or {}) for v in vids]
+            items = playable_videos(rows, {v["id"]: v for v in vids})[:limit]
+            if items:
+                sections.append({"title": title, "items": items})
+        return self._store(key, {"region": region, "sections": sections}, 1800)
+
+    def channel(self, query: str | None = None, channel_id: str | None = None, limit: int = 24) -> dict:
+        """A channel's page: name, picture, subscribers and its latest playable videos.
+        By id (from a search result): 3 quota units. By name ("T-Series"): one channel search first (100 units)."""
+        self._need_key()
+        q = " ".join((query or "").split())[:120]
+        if not channel_id and not q:
+            raise YouTubeError("Say which channel to open.", 422)
+        key = ("channel", channel_id or q.lower(), limit)
+        if (hit := self._cached(key)) is not None:
+            return hit
+        if not channel_id:
+            found = self._get(SEARCH_URL, {"part": "snippet", "q": q, "type": "channel", "maxResults": 1,
+                                           "key": self._key}).get("items", [])
+            if not found:
+                raise YouTubeError(f'I couldn\'t find a YouTube channel called "{q}".', 404)
+            channel_id = found[0]["id"]["channelId"]
+        info = self._get(CHANNELS_URL, {"part": "snippet,statistics,contentDetails", "id": channel_id,
+                                        "key": self._key}).get("items", [])
+        if not info:
+            raise YouTubeError("That YouTube channel was not found.", 404)
+        c = info[0]
+        sn, st = c.get("snippet") or {}, c.get("statistics") or {}
+        channel = {"id": c["id"], "title": html.unescape(sn.get("title", "")), "thumbnail": _thumb(sn),
+                   "handle": sn.get("customUrl"), "description": html.unescape(sn.get("description", ""))[:240],
+                   "subscribers": None if st.get("hiddenSubscriberCount") else _count(st.get("subscriberCount")),
+                   "videos": _count(st.get("videoCount"))}
+        uploads = ((c.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
+        rows = []
+        if uploads:
+            listing = self._get(PLAYLIST_ITEMS_URL, {"part": "snippet,contentDetails", "playlistId": uploads,
+                                                     "maxResults": 50, "key": self._key}).get("items", [])
+            for it in listing:
+                isn = it.get("snippet") or {}
+                vid = (it.get("contentDetails") or {}).get("videoId") or (isn.get("resourceId") or {}).get("videoId")
+                if vid:
+                    rows.append(_video(vid, isn, channel=channel["title"]))
+        items = playable_videos(rows, self._details([r["id"] for r in rows]))[:limit]
+        return self._store(key, {"channel": channel, "items": items})
+
     def search(self, query: str, kind: str = "video", limit: int = 8) -> list[dict]:
         q = " ".join(query.split())[:120]
         if not q:
             raise YouTubeError("Say or type what to search for.", 422)
-        if not self.enabled:
-            raise YouTubeError(NO_KEY, 503)
+        self._need_key()
         key = (q.lower(), kind, limit)
         now = time.monotonic()
         with self._lock:

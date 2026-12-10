@@ -195,6 +195,13 @@ fetches more songs by the same artist, or from the same film for Indian film son
 refuses to play most record-label videos (official music videos and "Artist - Topic" tracks) in a page opened by a
 bare IP address (player error 150). The same videos play on `localhost`, as tested on 2026-12-10.
 
+**YouTube app home and channels:** opening YouTube shows a home with what is trending in India and trending music
+(`YOUTUBE_REGION` in `backend/.env`). Searches show matching channels as cards above the videos. "Open the T-Series
+channel" opens a channel page: its picture, subscriber count and latest videos, numbered for "play the third one".
+YouTube's real website cannot be shown inside another app, because YouTube forbids being framed. Its personalised
+home (recommendations) is not available to any app. So this home is built from the official Data API, and Shorts
+are left out. Quota per action: home 2 units (cached 30 min), search 101, a channel by name 103 (by card 3).
+
 **Voice commands** (fixed rules in `frontend/src/utils/voiceCommands.js`; the full list is on the Settings page):
 open any screen ("open settings", "show me the engine", "go back"), YouTube and music ("play Shape of You", "search
 YouTube for cricket highlights", "play the second one", "pause", "next song", "volume up", "make the video bigger"),

@@ -121,3 +121,21 @@ test('commands are found inside song lyrics while media plays', () => {
     assert.equal(f(t), null, t);
   }
 });
+
+test('continue after pause, and "play the song" never searches for the word "song"', () => {
+  for (const t of ['continue', 'Continue the song', 'carry on', 'keep going', 'resume it', 'play again', 'unpause', 'go on']) {
+    assert.deepEqual(one(t), { type: 'media', action: 'resume' }, t);
+  }
+  for (const t of ['play the song', 'play it', 'play this']) assert.equal(one(t).query, null, t);
+  assert.equal(one('wait').action, 'pause');
+  assert.equal(parseCommands('wait for me at the station'), null);
+});
+
+test('YouTube home and channels', () => {
+  for (const t of ['open youtube home', 'YouTube home page', 'show trending', 'go back to youtube home']) assert.equal(one(t)?.action, 'home', t);
+  assert.deepEqual(one('open the T-Series channel'), { type: 'media', action: 'channel', query: 't-series' });
+  assert.equal(one("open MrBeast's channel").query, 'mrbeast');
+  assert.equal(one('go to the channel of Arijit Singh').query, 'arijit singh');
+  assert.equal(one('open channel mr beast on youtube').query, 'mr beast');
+  assert.equal(one('open youtube').path, '/apps/youtube');   // the YouTube screen (its home loads there)
+});
