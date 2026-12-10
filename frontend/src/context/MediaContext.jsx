@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { youtubeChannel, youtubeHome, youtubeSearch, youtubeStatus } from '../api/caraApi';
+import {
+  youtubeAccount, youtubeChannel, youtubeConnect, youtubeDisconnect, youtubeHome, youtubeMine, youtubeSearch, youtubeStatus,
+} from '../api/caraApi';
 import { useAuth } from './AuthContext';
 import { PLAYER_ERRORS, loadYouTubeApi, videoIdFrom } from '../utils/youtube';
 
@@ -36,6 +38,8 @@ export function MediaProvider({ children }) {
   // { type: 'home' | 'search' | 'channel', title, items, sections?, channels?, channel? }
   const [browse, setBrowse] = useState(null);
   const [browsing, setBrowsing] = useState(false);
+  // Google sign-in for "My YouTube": { configured, connected, account: { title, handle, thumbnail } }
+  const [google, setGoogle] = useState(null);
 
   const host = useRef(null);
   const player = useRef(null);
@@ -48,6 +52,7 @@ export function MediaProvider({ children }) {
   useEffect(() => {
     if (!signedIn) return;
     youtubeStatus().then((r) => setSearchEnabled(r.search_enabled)).catch(() => setSearchEnabled(null));
+    youtubeAccount().then(setGoogle).catch(() => setGoogle(null));
   }, [signedIn]);
 
   const applyVolume = useCallback(() => {
@@ -254,6 +259,60 @@ export function MediaProvider({ children }) {
     }
   }, []);
 
+  const clean = (e) => new Error(e.message.replace(/^API error \d+: /, ''));
+
+  // "Sign in with Google": Google's own page opens in a small window (CARA never sees the password). CARA then
+  // checks every 2 seconds, for up to 5 minutes, until the sign-in has arrived. Must start from a click (pop-ups).
+  const signInGoogle = useCallback(async () => {
+    const { url } = await youtubeConnect().catch((e) => { throw clean(e); });
+    const w = window.open(url, 'cara-google-sign-in', 'width=520,height=700');
+    if (!w) throw new Error('The sign-in window was blocked. Press "Sign in with Google" again.');
+    const until = Date.now() + 5 * 60 * 1000;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 2000)); // eslint-disable-line no-await-in-loop
+      const st = await youtubeAccount().catch(() => null); // eslint-disable-line no-await-in-loop
+      if (st?.connected) {
+        setGoogle(st);
+        return st;
+      }
+      if (w.closed) {
+        // the window closed (it closes itself after signing in): one last look, then stop
+        const last = await youtubeAccount().catch(() => null); // eslint-disable-line no-await-in-loop
+        if (last) setGoogle(last);
+        if (last?.connected) return last;
+        throw new Error('Sign-in was not finished.');
+      }
+    }
+    throw new Error('Sign-in took too long. Press "Sign in with Google" again.');
+  }, []);
+
+  const signOutGoogle = useCallback(async () => {
+    await youtubeDisconnect().catch((e) => { throw clean(e); });
+    setGoogle((g) => ({ ...(g ?? {}), connected: false, account: null }));
+    setBrowse((b) => (b && ['subscriptions', 'playlists', 'liked', 'playlist'].includes(b.type) ? null : b));
+  }, []);
+
+  // The signed-in driver's own YouTube: subscriptions (channels), playlists, liked videos, one playlist.
+  const openMine = useCallback(async (what, { id, title } = {}) => {
+    setBrowsing(true);
+    try {
+      const r = await youtubeMine(what, id);
+      const view = {
+        subscriptions: { type: 'subscriptions', title: 'Subscriptions', items: [], cards: r.channels },
+        playlists: { type: 'playlists', title: 'Playlists', items: [], cards: r.playlists },
+        liked: { type: 'liked', title: 'Liked videos', items: r.items },
+        playlist: { type: 'playlist', title: title || 'Playlist', items: r.items },
+      }[what];
+      setBrowse(view);
+      return view;
+    } catch (e) {
+      if (e.status === 401) youtubeAccount().then(setGoogle).catch(() => {});
+      throw clean(e);
+    } finally {
+      setBrowsing(false);
+    }
+  }, []);
+
   const play = useCallback(async (q, k = 'music') => {
     const list = await search(q, k);
     if (!list.length) throw new Error(`I couldn't find anything for "${q}".`);
@@ -312,11 +371,11 @@ export function MediaProvider({ children }) {
     () => ({
       items, index, current, status, error, query, kind, searching, size, volume, muted, searchEnabled,
       search, play, playIndex, next, prev, pause, resume, stop, restart, setVolume, changeVolume, mute, duck, setSize,
-      isPlaying, browse, browsing, openHome, openChannel,
+      isPlaying, browse, browsing, openHome, openChannel, google, signInGoogle, signOutGoogle, openMine,
     }),
     [items, index, current, status, error, query, kind, searching, size, volume, muted, searchEnabled, search, play,
       playIndex, next, prev, pause, resume, stop, restart, setVolume, changeVolume, mute, duck, isPlaying, browse, browsing,
-      openHome, openChannel],
+      openHome, openChannel, google, signInGoogle, signOutGoogle, openMine],
   );
 
   return (

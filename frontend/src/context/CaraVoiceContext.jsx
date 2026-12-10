@@ -315,13 +315,84 @@ export function CaraVoiceProvider({ children }) {
       }
       case 'pick': {
         // the numbered list on screen: the YouTube app's home / channel / search, otherwise the play list
-        const onYouTube = r.current.pathname.startsWith('/apps/youtube') && m.browse?.items?.length;
-        const list = onYouTube ? m.browse.items : m.items;
+        const onYouTube = r.current.pathname.startsWith('/apps/youtube');
+        const cards = onYouTube && m.browse?.cards;
+        if (cards) {
+          // subscriptions / playlists on screen: "open the second one" opens that channel or playlist
+          const k = c.index < 0 ? cards.length - 1 : c.index;
+          const card = cards[k];
+          if (!card) return done(`There are only ${cards.length} here.`);
+          try {
+            if (m.browse.type === 'subscriptions') {
+              const r2 = await m.openChannel({ id: card.id });
+              return done(`Here is ${r2.channel.title}'s channel. Say "play the first one", or another number.`);
+            }
+            const v = await m.openMine('playlist', { id: card.id, title: card.title });
+            return done(v.items.length ? `Your playlist ${card.title}, ${v.items.length} videos. Say "play the first one".` : `Your playlist ${card.title} has no videos that can be played here.`);
+          } catch (e) {
+            return done(spokenError(e));
+          }
+        }
+        const list = onYouTube && m.browse?.items?.length ? m.browse.items : m.items;
         const n = list.length;
         if (!n) return done('There are no results yet. Say, for example, "search YouTube for cricket highlights".');
         const i = c.index < 0 ? n - 1 : c.index;
         if (i >= n) return done(`There are only ${n} videos here.`);
         return done(`Playing ${title(m.playIndex(i, list))}.`);
+      }
+      case 'googleSignIn':
+        navigate('/apps/youtube');
+        if (m.google?.connected) return done(`You're already signed in as ${m.google.account?.title}.`);
+        if (!m.google?.configured) return done("Google sign-in isn't set up yet. The steps are in the backend README, then restart CARA.");
+        // a sign-in window may only open from a press, so CARA shows the button instead
+        return done(`Press "Sign in with Google" at the top of the YouTube screen. Google's own sign-in page opens; I never see your password.`);
+      case 'googleSignOut':
+        if (!m.google?.connected) return done("You're not signed in to YouTube.");
+        try {
+          await m.signOutGoogle();
+          return done('Signed out of YouTube. CARA no longer has access to your account.');
+        } catch (e) {
+          return done(spokenError(e));
+        }
+      case 'mine':
+      case 'myPlaylist': {
+        navigate('/apps/youtube');
+        if (!m.google?.connected) {
+          return done(m.google?.configured
+            ? 'Sign in with Google first: press "Sign in with Google" at the top of the YouTube screen.'
+            : "Google sign-in isn't set up yet. The steps are in the backend README.");
+        }
+        try {
+          if (c.action === 'myPlaylist') {
+            const pl = await m.openMine('playlists');
+            const want = c.name.toLowerCase();
+            const hit = pl.cards.find((x) => x.title.toLowerCase() === want)
+              ?? pl.cards.find((x) => x.title.toLowerCase().includes(want) || want.includes(x.title.toLowerCase()));
+            if (!hit) return done(`I couldn't find a playlist called ${c.name}. Your playlists are on the screen.`);
+            const v = await m.openMine('playlist', { id: hit.id, title: hit.title });
+            if (!v.items.length) return done(`Your playlist ${hit.title} has no videos that can be played here.`);
+            if (c.play) {
+              await loadYouTubeApi().catch(() => null);
+              return done(`Playing your playlist ${hit.title}: ${title(m.playIndex(0, v.items))}.`);
+            }
+            return done(`Your playlist ${hit.title}, ${v.items.length} videos. Say "play the first one".`);
+          }
+          const v = await m.openMine(c.what);
+          if (c.what === 'subscriptions') {
+            return done(v.cards.length ? `You're subscribed to ${v.cards.length} channels. Say "open" and a number.` : "This account isn't subscribed to any channels.");
+          }
+          if (c.what === 'playlists') {
+            return done(v.cards.length ? `You have ${v.cards.length} playlists. Say "open" and a number.` : 'This account has no playlists.');
+          }
+          if (!v.items.length) return done('No liked videos that can be played here.');
+          if (c.play) {
+            await loadYouTubeApi().catch(() => null);
+            return done(`Playing your liked videos: ${title(m.playIndex(0, v.items))}.`);
+          }
+          return done(`Your liked videos, ${v.items.length} of them. Say "play the first one".`);
+        } catch (e) {
+          return done(spokenError(e));
+        }
       }
       case 'home': {
         navigate('/apps/youtube');

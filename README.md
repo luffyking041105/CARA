@@ -201,6 +201,9 @@ channel" opens a channel page: its picture, subscriber count and latest videos, 
 YouTube's real website cannot be shown inside another app, because YouTube forbids being framed. Its personalised
 home (recommendations) is not available to any app. So this home is built from the official Data API, and Shorts
 are left out. Quota per action: home 2 units (cached 30 min), search 101, a channel by name 103 (by card 3).
+**Sign in with Google** (optional, read-only) adds **Subscriptions**, **Playlists** and **Liked** to the YouTube app
+("show my subscriptions", "play my liked videos"). The password is typed only on Google's own page. The token stays
+on the laptop, encrypted with Windows DPAPI. Setup steps are in `backend/README.md`.
 
 **Voice commands** (fixed rules in `frontend/src/utils/voiceCommands.js`; the full list is on the Settings page):
 open any screen ("open settings", "show me the engine", "go back"), YouTube and music ("play Shape of You", "search
