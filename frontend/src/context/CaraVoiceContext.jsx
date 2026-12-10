@@ -5,7 +5,7 @@ import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from './LiveTwinContext';
 import { DEFAULT_SETTINGS, useAuth } from './AuthContext';
 import { useMedia } from './MediaContext';
-import { WAKE, normalise, parseCommands, parseConfirm } from '../utils/voiceCommands';
+import { findCommandInNoise, parseCommands, parseConfirm } from '../utils/voiceCommands';
 import { loadYouTubeApi } from '../utils/youtube';
 
 // CARA's voice guide: ONE conversation that runs in the background on every screen.
@@ -270,7 +270,7 @@ export function CaraVoiceProvider({ children }) {
         return done('Do you really want to delete all your saved assessments? Say yes to delete them, or no to keep them.');
       case 'help':
         navigate('/settings#voice-commands');
-        return done('You can say things like: open settings, play a song, search YouTube for something, play the second one, pause, next song, volume up, increase the pitch, new scenario, or end the drive. The full list is on the Settings page.');
+        return done('You can say things like: open settings, play a song, search YouTube for something, play the second one, pause, close the video, next song, volume up, increase the pitch, new scenario, or end the drive. The full list is on the Settings page.');
       default:
         return undefined;
     }
@@ -322,6 +322,14 @@ export function CaraVoiceProvider({ children }) {
       }
       case 'resume':
         return m.resume() ? done('Playing.') : done('Nothing is playing right now. Say "play" and a song name.');
+      case 'close': {
+        const had = !!m.current;
+        m.stop();
+        const inApp = r.current.pathname.startsWith('/apps');
+        if (inApp) navigate('/overview');
+        if (!had && !inApp) return done('Nothing is open right now.');
+        return done(inApp ? 'Closed. Back to the Overview.' : 'Closed.');
+      }
       default:
         break;
     }
@@ -435,10 +443,14 @@ export function CaraVoiceProvider({ children }) {
         return;
       }
       if (t !== token.current) return;
-      // While music or a video plays, the microphone also hears it: only sentences with "CARA" in them count.
+      // While music or a video plays, the microphone also hears it (lyrics end up in the transcript). Only the driver's
+      // request is kept: what follows "CARA", or a clear player control such as "close the video" or "pause".
       if (text && r.current.media.isPlaying()) {
-        if (!WAKE.test(text)) continue;
-        if (!normalise(text)) {
+        const found = findCommandInNoise(text);
+        if (!found) continue;
+        if (found.commands) text = found.text;
+        else if (found.chat) text = found.chat;
+        else {
           // just "CARA": turn the music down and listen for the request
           const md = r.current.media;
           md.duck(true);
@@ -451,6 +463,8 @@ export function CaraVoiceProvider({ children }) {
           }
           if (t !== token.current) return;
           if (!text) continue;
+          const f = findCommandInNoise(`cara ${text}`); // the quieter music can still leak into the transcript
+          if (f?.commands) text = f.text;
         }
       }
       if (!text) {

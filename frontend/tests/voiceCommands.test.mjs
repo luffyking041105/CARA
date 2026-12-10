@@ -1,7 +1,7 @@
 // Voice command rules (src/utils/voiceCommands.js): commands map to exactly one action; normal chat is left alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCommand, parseCommands, parseConfirm, normalise, WAKE } from '../src/utils/voiceCommands.js';
+import { parseCommand, parseCommands, parseConfirm, normalise, WAKE, findCommandInNoise } from '../src/utils/voiceCommands.js';
 
 const one = (t) => parseCommand(t);
 
@@ -88,4 +88,36 @@ test('normal chat is not a command', () => {
   }
   // "play rock and roll" stays one song, not two commands
   assert.deepEqual(parseCommands('play rock and roll').map((c) => c.query), ['rock and roll']);
+});
+
+test('close the video / YouTube / music', () => {
+  for (const t of ['close the video', 'Close YouTube', 'close the youtube app', 'exit the music', 'close the player', 'Cara, close it',
+    'quit the music app', 'hide the video']) {
+    assert.deepEqual(one(t), { type: 'media', action: 'close' }, t);
+  }
+  assert.equal(one('stop the video').action, 'stop');
+  assert.equal(one('close cara').type, 'endDrive'); // closing CARA itself is still "end the drive"
+  assert.equal(one('turn off CARA').type, 'endDrive');
+});
+
+test('commands are found inside song lyrics while media plays', () => {
+  const f = (t) => findCommandInNoise(t);
+  // with "CARA": the command right after it, lyrics before and after are ignored
+  assert.deepEqual(f('baby baby oh cara close the video yeah yeah').commands, [{ type: 'media', action: 'close' }]);
+  assert.equal(f('hey cara pause the music oh oh').commands[0].action, 'pause');
+  assert.equal(f('cara next song').commands[0].action, 'next');
+  assert.equal(f('la la cara volume down a bit').commands[0].delta, -15);
+  assert.equal(f('cara open settings').commands[0].path, '/settings');
+  assert.deepEqual(f('dance all night cara'), { wakeOnly: true });
+  assert.deepEqual(f('cara how is the engine doing'), { chat: 'how is the engine doing' });
+  // without "CARA": clear player controls only
+  assert.equal(f('close the video').commands[0].action, 'close');
+  assert.equal(f('oh yeah close youtube').commands[0].action, 'close');
+  assert.equal(f('pause').commands[0].action, 'pause');
+  assert.equal(f('turn the volume down').commands[0].delta, -15);
+  // lyrics alone never trigger anything
+  for (const t of ['i just want to play', "don't stop me now", 'take me back to the start', 'go home baby',
+    'open your heart', 'next to you', 'play that funky music']) {
+    assert.equal(f(t), null, t);
+  }
 });

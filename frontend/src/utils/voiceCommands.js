@@ -49,18 +49,22 @@ function pageFor(target) {
   return null;
 }
 
+const clean = (text) => String(text ?? '')
+  .toLowerCase()
+  .replace(/[’`]/g, "'")
+  .replace(/[^\p{L}\p{N}'%.\s-]/gu, ' ')
+  .replace(/(\D)\.|\.(\D|$)/g, '$1 $2')
+  .replace(/\s+/g, ' ')
+  .trim();
+
 export function normalise(text) {
-  let t = String(text ?? '')
-    .toLowerCase()
-    .replace(/[’`]/g, "'")
-    .replace(/[^\p{L}\p{N}'%.\s-]/gu, ' ')
-    .replace(/(\D)\.|\.(\D|$)/g, '$1 $2')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let t = clean(text);
   t = t.replace(/^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:cara|kara|carra|karra|carah)\b\s*/, '');
   for (let i = 0; i < 3; i += 1) {
     t = t.replace(/^(?:please|can you|could you|would you|will you|can u|i want you to|i'd like you to|i would like you to|i want to|i'd like to|i would like to|let's|lets|just|now|go ahead and)\s+/, '');
   }
+  // "close CARA" / "turn off CARA": here "CARA" is what to close, not a wake word at the end
+  if (/^(?:stop|turn off|shut down|close|exit|quit) (?:cara|kara|carra|karra|carah)$/.test(t)) return t.replace(/\S+$/, 'cara');
   t = t.replace(/(?:\s+(?:please|for me|now|thanks|thank you|cara))+$/, '');
   return t.trim();
 }
@@ -100,6 +104,7 @@ const RULES = [
   [new RegExp(`^(?:play|choose|pick|select|open|start)\\s+(?:the\\s+)?(?:number\\s+)?(${ORD_RE})(?:\\s+(?:one|video|song|result|option))?$`), (m) => ({ type: 'media', action: 'pick', index: ORD[m[1]] })],
   [new RegExp(`^(?:the\\s+)?(${ORD_RE})\\s+(?:one|video|song|result|option)$`), (m) => ({ type: 'media', action: 'pick', index: ORD[m[1]] })],
   // ---- media controls
+  [/^(?:close|exit|quit|hide|shut|shut down|leave|get out of)\s+(?:the |this |my )?(?:video|videos|youtube|you tube|music|song|player|video player|music player|youtube app|you tube app|music app|app|media)$|^(?:close|hide) (?:it|this|that)$/, () => ({ type: 'media', action: 'close' })],
   [/^(?:pause|hold on|pause it|pause (?:the |this )?(?:music|video|song|youtube|playback|track))$/, () => ({ type: 'media', action: 'pause' })],
   [/^(?:stop|stop it|stop (?:the |this )?(?:music|video|song|playing|playback|youtube|track)|turn off (?:the )?(?:music|video))$/, () => ({ type: 'media', action: 'stop' })],
   [/^(?:resume|unpause|continue playing|keep playing|play|resume (?:the )?(?:music|video|song|playback)|continue (?:the )?(?:music|video|song))$/, () => ({ type: 'media', action: 'resume' })],
@@ -181,6 +186,45 @@ export function parseCommands(text) {
 
 export const parseCommand = (text) => parseCommands(text)?.[0] ?? null;
 
+// While a song or video plays, the microphone also hears it, so what comes back can be
+// "...lyrics... cara close the video ...lyrics". This finds the driver's request inside such a transcript:
+//   * after the LAST "CARA": the longest run of words that is a whole command (a command right after "CARA" wins);
+//     if no command is found, the words after "CARA" are something to say to CARA (chat);
+//   * without "CARA": only clear player controls count ("close the video", "pause", "next song", "volume down"),
+//     so the song's own words ("stop", "play", "go back") never trigger anything.
+// Returns { commands, text } | { chat: text } | { wakeOnly: true } | null (nothing for CARA in it).
+const WAKE_WORD = /^(?:cara|kara|carra|karra|carah)$/;
+const PLAYER_CONTROLS = new Set(['pause', 'stop', 'close', 'next', 'prev', 'volume', 'mute']);
+const SINGLE_WORD_CONTROLS = new Set(['pause', 'mute']);
+const MAX_WORDS = 12;
+
+export function findCommandInNoise(text) {
+  const words = clean(text).split(' ').filter(Boolean);
+  if (!words.length) return null;
+  let wake = -1;
+  words.forEach((w, i) => { if (WAKE_WORD.test(w)) wake = i; });
+  if (wake >= 0) {
+    const after = words.slice(wake + 1, wake + 1 + MAX_WORDS);
+    if (!normalise(after.join(' '))) return { wakeOnly: true };
+    for (let n = after.length; n >= 1; n -= 1) {
+      const t = after.slice(0, n).join(' ');
+      const commands = parseCommands(t);
+      if (commands) return { commands, text: t };
+    }
+    return { chat: after.join(' ') };
+  }
+  const isControl = (cmds) => cmds?.every((c) => c.type === 'media' && PLAYER_CONTROLS.has(c.action));
+  for (let n = Math.min(6, words.length); n >= 1; n -= 1) {
+    for (let i = 0; i + n <= words.length; i += 1) {
+      const t = words.slice(i, i + n).join(' ');
+      if (n === 1 && !SINGLE_WORD_CONTROLS.has(t)) continue;
+      const commands = parseCommands(t);
+      if (isControl(commands)) return { commands, text: t };
+    }
+  }
+  return null;
+}
+
 export function parseConfirm(text) {
   const t = normalise(text);
   if (/^(?:yes|yeah|yep|yup|sure|confirm|do it|go ahead|ok|okay|yes (?:please|clear it|do it|delete it|go ahead))$/.test(t)) return true;
@@ -191,7 +235,7 @@ export function parseConfirm(text) {
 // Shown on the Settings page and read out (in short) when the driver asks for help.
 export const COMMAND_HELP = [
   { group: 'Screens', examples: ['Open settings', 'Go to the Vehicle Twin', 'Show me the engine', 'Open YouTube', 'Go back', 'Scroll down'] },
-  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Resume / Stop', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
+  { group: 'YouTube and music', examples: ['Play Shape of You', 'Play the video of Kerala travel on YouTube', 'Search YouTube for cricket highlights', 'Play the second one', 'Pause / Resume / Stop', 'Close the video / Close YouTube', 'Next song / Previous song', 'Volume up / Set volume to 40', 'Make the video bigger', "What's playing?"] },
   { group: "CARA's voice", examples: ['Increase the pitch', 'Speak slower', 'Change your voice', 'Reset your voice', 'Stop talking'] },
   { group: 'Settings', examples: ['Turn on auto save', 'Turn off explanations', 'Notify me about emergencies only', 'Open settings and increase the pitch'] },
   { group: 'Drive', examples: ['New scenario', 'Check everything again', 'Call me Asha', 'Rename my car to Blue Bolt', 'Clear my history', 'End the drive', 'Sign out'] },
