@@ -67,7 +67,7 @@ test('settings by voice', () => {
 
 test('drive and account commands', () => {
   assert.equal(one('new scenario').type, 'scenario');
-  assert.equal(one('check everything again').type, 'scenario');
+  assert.equal(one('check everything again').type, 'recheck'); // the same scenario again, not a new one
   assert.equal(one('log me out').type, 'signout');
   assert.equal(one('end the drive').type, 'endDrive');
   assert.deepEqual(one('call me Asha'), { type: 'profile', field: 'display_name', value: 'asha' });
@@ -108,7 +108,8 @@ test('commands are found inside song lyrics while media plays', () => {
   assert.equal(f('cara next song').commands[0].action, 'next');
   assert.equal(f('la la cara volume down a bit').commands[0].delta, -15);
   assert.equal(f('cara open settings').commands[0].path, '/settings');
-  assert.deepEqual(f('dance all night cara'), { wakeOnly: true });
+  assert.equal(f('dance all night cara'), null);                 // a lyric ending in "cara": not the driver
+  assert.deepEqual(f('okay cara'), { wakeOnly: true });
   assert.deepEqual(f('cara how is the engine doing'), { chat: 'how is the engine doing' });
   // without "CARA": clear player controls only
   assert.equal(f('close the video').commands[0].action, 'close');
@@ -138,4 +139,30 @@ test('YouTube home and channels', () => {
   assert.equal(one('go to the channel of Arijit Singh').query, 'arijit singh');
   assert.equal(one('open channel mr beast on youtube').query, 'mr beast');
   assert.equal(one('open youtube').path, '/apps/youtube');   // the YouTube screen (its home loads there)
+});
+
+test('a new scenario only when asked for one; "check again" keeps the same scenario', () => {
+  assert.equal(one('new scenario').type, 'scenario');
+  assert.equal(one('give me another scenario').type, 'scenario');
+  for (const t of ['check again', 'Can you check again?', 'recheck', 'check everything again', 'assess the situation']) {
+    assert.equal(one(t)?.type, 'recheck', t);
+  }
+});
+
+test('song lyrics with "kara" never trigger big commands or chat', () => {
+  const f = (t) => findCommandInNoise(t);
+  // lyrics around the word "kara" (Hindi / Tamil songs): nothing for CARA
+  for (const t of ['pyaar kara new scenario baby', 'dil kara sign out of my heart', 'tum kara do na yeah yeah',
+    'oh oh kara new scenario', 'mera dil kara']) {
+    assert.equal(f(t), null, t);
+  }
+  // the driver saying exactly "CARA, new scenario" over the music still works
+  assert.equal(f('cara new scenario').commands[0].type, 'scenario');
+  assert.equal(f('hey cara sign out').commands[0].type, 'signout');
+  // small, harmless commands after "CARA" still work with lyrics around them
+  assert.equal(f('la la cara pause the music oh').commands[0].action, 'pause');
+  // chat over music only when the sentence starts with "CARA"
+  assert.deepEqual(f('cara how is the engine'), { chat: 'how is the engine' });
+  assert.equal(f('baby kara how is the engine'), null);
+  assert.deepEqual(f('cara'), { wakeOnly: true });
 });

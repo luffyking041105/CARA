@@ -5,7 +5,7 @@ import useSpeech from '../hooks/useSpeech';
 import { useLiveTwin } from './LiveTwinContext';
 import { DEFAULT_SETTINGS, useAuth } from './AuthContext';
 import { useMedia } from './MediaContext';
-import { findCommandInNoise, parseCommands, parseConfirm } from '../utils/voiceCommands';
+import { findCommandInNoise, isBig, parseCommands, parseConfirm } from '../utils/voiceCommands';
 import { loadYouTubeApi } from '../utils/youtube';
 
 // CARA's voice guide: ONE conversation that runs in the background on every screen.
@@ -247,7 +247,16 @@ export function CaraVoiceProvider({ children }) {
       }
       case 'scenario':
         await say(NEXT);
-        return assess();
+        return assess({ source: 'voice' });
+      case 'recheck': {
+        // the SAME scenario again (same seed, same reported mood): the rules decide again, nothing random changes
+        const snap = r.current.snapshot;
+        if (!snap?.scenario?.seed) {
+          await say(NEXT);
+          return assess({ source: 'voice' });
+        }
+        return assess({ seed: snap.scenario.seed, reportedMood: snap.driver?.reported_mood ?? undefined, source: 'recheck' });
+      }
       case 'signout':
         await done('Signing you out. Drive safe!');
         stop();
@@ -437,7 +446,7 @@ export function CaraVoiceProvider({ children }) {
     await say(reply.reply, { source: reply.source, model: reply.model });
     if (reply.action === 'reassess' && snap?.scenario) {
       // Same scenario, with the mood the driver just reported. The rules decide again.
-      await assess({ seed: snap.scenario.seed, reportedMood: reply.self_report.mood });
+      await assess({ seed: snap.scenario.seed, reportedMood: reply.self_report.mood, source: 'mood' });
     }
   };
 
@@ -473,7 +482,9 @@ export function CaraVoiceProvider({ children }) {
       // request is kept: what follows "CARA", or a clear player control such as "close the video" or "pause".
       if (text && r.current.media.isPlaying()) {
         // the recogniser's other guesses too: the first one may be the lyrics, a later one the driver
-        const found = [text, ...s.alternatives()].map(findCommandInNoise).find((f) => f?.commands) ?? findCommandInNoise(text);
+        const first = findCommandInNoise(text);
+        const found = first?.commands ? first
+          : s.alternatives().map(findCommandInNoise).find((f) => f?.commands && !isBig(f.commands)) ?? first;
         if (!found) continue;
         if (found.commands) text = found.text;
         else if (found.chat) text = found.chat;
@@ -495,7 +506,10 @@ export function CaraVoiceProvider({ children }) {
         }
       }
       // The recogniser's first guess is not a command but another guess is ("paws" / "pause"): use that one.
-      if (text && !r.current.media.isPlaying() && !parseCommands(text)) text = s.alternatives().find((a) => parseCommands(a)) ?? text;
+      // Never a big command (new scenario, sign out ...) from a backup guess: only from what was clearly heard.
+      if (text && !r.current.media.isPlaying() && !parseCommands(text)) {
+        text = s.alternatives().find((a) => parseCommands(a) && !isBig(parseCommands(a))) ?? text;
+      }
       if (!text) {
         // never stop listening or check in while a song or video is open (playing or paused: "continue" must work)
         if (r.current.media.current) continue;
@@ -536,7 +550,7 @@ export function CaraVoiceProvider({ children }) {
     setFocus(null);
     return run(async () => {
       await say(first ? welcomeLine(nameRef.current) : NEXT);
-      await assess();
+      await assess({ source: first ? 'start' : 'button' });
     }).then(startLoop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -575,8 +589,21 @@ export function CaraVoiceProvider({ children }) {
     setPaused(false);
     (async () => {
       try {
-        const text = await r.current.speech.listen();
+        // the driver pressed the mic: turn any music down while they speak, so the song is not in the transcript
+        const md = r.current.media;
+        const playing = md.isPlaying();
+        if (playing) md.duck(true);
+        let text;
+        try {
+          text = await r.current.speech.listen();
+        } finally {
+          if (playing) md.duck(false);
+        }
         if (t !== token.current) return;
+        if (text && playing && !parseCommands(text)) {
+          const f = findCommandInNoise(`cara ${text}`); // a command inside what was heard, if the music leaked in
+          if (f?.commands) text = f.text;
+        }
         if (text) await run(() => respond(text));
         startLoop();
       } catch (e) {

@@ -61,10 +61,10 @@ export function LiveTwinProvider({ children }) {
   );
   const load = useCallback((opts) => assess(opts).catch(() => null), [assess]);
 
-  const newScenario = useCallback(() => load(), [load]);
+  const newScenario = useCallback(() => load({ source: 'button' }), [load]);
   // Re-check the SAME scenario with the mood the driver reports (self-report; the rules decide again).
   const reportMood = useCallback(
-    (mood) => load({ seed: snapshot?.scenario?.seed, reportedMood: mood }),
+    (mood) => load({ seed: snapshot?.scenario?.seed, reportedMood: mood, source: 'mood' }),
     [load, snapshot],
   );
 
@@ -83,7 +83,7 @@ export function LiveTwinProvider({ children }) {
     if (!signedIn) return;
     if (status === 'online' && !snapshot && !tried.current) {
       tried.current = true;
-      load({ store: false }); // the automatic first scenario of a page load is not saved; ones the driver asks for are
+      load({ store: false, source: 'auto' }); // the automatic first scenario of a page load is not saved; ones the driver asks for are
     }
   }, [status, snapshot, load, signedIn]);
 

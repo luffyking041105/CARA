@@ -231,11 +231,14 @@ def demo_random(
         driver_mode: Literal["reported", "reported+model"] = "reported+model",
         store: bool = Query(False, description="Save the snapshot to Supabase (flagged is_demo)"),
         explain: bool = Query(False, description="Add a plain-language explanation (Llama 3, checked)"),
+        source: str | None = Query(None, max_length=20, pattern=r"^[a-z]+$",
+                                   description="What asked for it (start, button, voice, recheck, mood, auto): log only"),
         user: dict | None = Depends(optional_user)):
     """A RANDOM TEST SCENARIO for demonstrations: real/proxy/synthetic vehicle records picked at random from the models'
     datasets, with randomly generated (simulated) driver self-reports and environment. The same seed gives the same
     scenario. `reported_mood` replaces the random mood when the driver has said how they feel."""
     sc = random_scenario(seed)
+    log.info("scenario: %s, seed=%s (%s)", "same" if seed else "NEW", sc.get("seed", seed), source or "unlabelled")
     params = dict(sc["params"])
     if reported_mood is not None:
         params["reported_mood"] = reported_mood

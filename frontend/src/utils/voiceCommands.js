@@ -149,7 +149,10 @@ const RULES = [
   [/^notify me (?:about|for|of) (?:everything|all(?: advice)?|all recommendations)$|^(?:turn on|enable) all notifications$/, () => ({ type: 'setting', key: 'notify_min_priority', value: 5 })],
   [/^set (?:the )?notifications? (?:level )?to (?:level )?([1-5])$/, (m) => ({ type: 'setting', key: 'notify_min_priority', value: Number(m[1]) })],
   // ---- assessment, session, account
-  [/^(?:new|another|next|different|random) scenario$|^(?:give me|load|start|try|run|show me) (?:a )?(?:new|another|different|random) scenario$|^(?:assess|check|re-?check|re-?assess) (?:everything|again|the situation|the car)(?: again)?$|^(?:re-?check|re-?assess)$/, () => ({ type: 'scenario' })],
+  // A NEW random scenario only when the driver says "scenario". "Check again" re-checks the SAME scenario (it used to
+  // load a new one, so an ordinary "can you check again?" replaced everything on screen).
+  [/^(?:new|another|next|different|random) scenario$|^(?:give me|load|start|try|run|show me) (?:a )?(?:new|another|different|random) scenario$/, () => ({ type: 'scenario' })],
+  [/^(?:assess|check|re-?check|re-?assess) (?:everything|again|the situation|the car)(?: again)?$|^(?:re-?check|re-?assess)$/, () => ({ type: 'recheck' })],
   [/^(?:sign|log) ?(?:me )?out$|^logout$/, () => ({ type: 'signout' })],
   [/^(?:stop|end|finish|exit|close) (?:the )?(?:drive|driving|trip|journey|session)$|^(?:stop|turn off|shut down|close) cara$|^i'?m done driving$/, () => ({ type: 'endDrive' })],
   [/^(?:change|set|update) my (?:display )?name to (.+)$|^call me (.+)$/, (m) => ({ type: 'profile', field: 'display_name', value: m[1] ?? m[2] })],
@@ -198,6 +201,11 @@ export const parseCommand = (text) => parseCommands(text)?.[0] ?? null;
 //     so the song's own words ("stop", "play", "go back") never trigger anything.
 // Returns { commands, text } | { chat: text } | { wakeOnly: true } | null (nothing for CARA in it).
 const WAKE_WORD = /^(?:cara|kara|carra|karra|carah)$/;
+// Commands with a big effect (a new scenario, signing out, ending the drive, deleting history, renaming). Over music,
+// and from the recogniser's backup guesses, they count only when the whole sentence is "CARA, <command>": song
+// lyrics (Hindi and Tamil lyrics often contain "kara") must never trigger them.
+export const BIG_COMMANDS = new Set(['scenario', 'signout', 'endDrive', 'clearHistory', 'profile']);
+export const isBig = (cmds) => !!cmds?.some((c) => BIG_COMMANDS.has(c.type));
 const PLAYER_CONTROLS = new Set(['pause', 'stop', 'close', 'next', 'prev', 'volume', 'mute']);
 const SINGLE_WORD_CONTROLS = new Set(['pause', 'mute']);
 const MAX_WORDS = 12;
@@ -208,14 +216,20 @@ export function findCommandInNoise(text) {
   let wake = -1;
   words.forEach((w, i) => { if (WAKE_WORD.test(w)) wake = i; });
   if (wake >= 0) {
-    const after = words.slice(wake + 1, wake + 1 + MAX_WORDS);
-    if (!normalise(after.join(' '))) return { wakeOnly: true };
+    const before = words.slice(0, wake).filter((w) => !/^(?:hey|hi|ok|okay|yo)$/.test(w));
+    const rest = words.slice(wake + 1);
+    const after = rest.slice(0, MAX_WORDS);
+    if (!normalise(after.join(' '))) return before.length <= 1 ? { wakeOnly: true } : null; // just "CARA" (not a lyric's last word)
     for (let n = after.length; n >= 1; n -= 1) {
       const t = after.slice(0, n).join(' ');
       const commands = parseCommands(t);
-      if (commands) return { commands, text: t };
+      if (commands) {
+        const exact = before.length === 0 && n === rest.length;
+        return isBig(commands) && !exact ? null : { commands, text: t };
+      }
     }
-    return { chat: after.join(' ') };
+    // talking to CARA over music: only when the sentence starts with "CARA" (otherwise it is a lyric)
+    return before.length === 0 ? { chat: after.join(' ') } : null;
   }
   const isControl = (cmds) => cmds?.every((c) => c.type === 'media' && PLAYER_CONTROLS.has(c.action));
   for (let n = Math.min(6, words.length); n >= 1; n -= 1) {

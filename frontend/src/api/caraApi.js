@@ -98,8 +98,11 @@ export function getDemoSnapshot(params, { explain = false, store = false, ...opt
 
 // A random test scenario (real/proxy/synthetic records + simulated driver and environment). `seed` repeats one
 // exactly; `reportedMood` replaces the random mood with what the driver said in the conversation.
-export function getDemoRandom({ seed, reportedMood, store = false } = {}, opts = {}) {
+// `source` only labels the request in the backend log (start / button / voice / recheck / mood / auto), so a scenario
+// change can always be traced back to what caused it.
+export function getDemoRandom({ seed, reportedMood, store = false, source } = {}, opts = {}) {
   const q = new URLSearchParams();
+  if (source) q.set('source', source);
   if (seed) q.set('seed', String(seed));
   if (reportedMood) q.set('reported_mood', reportedMood);
   if (store) q.set('store', 'true');
