@@ -1,0 +1,82 @@
+{
+  "dataset": "machine_ai4i",
+  "generated_utc": "2026-12-07T06:53:20+00:00",
+  "source": "UCI 601 AI4I 2020 Predictive Maintenance Dataset (CC BY 4.0)",
+  "match": "PROXY: synthetic milling-machine data",
+  "rows": 10000,
+  "missing_values": 0,
+  "duplicate_product_ids": 0,
+  "target_distribution": {
+    "0": 9661,
+    "1": 339
+  },
+  "failure_rate_pct": 3.39,
+  "failure_mode_counts": {
+    "failure_tool_wear": 46,
+    "failure_heat_dissipation": 115,
+    "failure_power": 95,
+    "failure_overstrain": 98,
+    "failure_random": 19
+  },
+  "label_inconsistencies": {
+    "failure_without_mode": 9,
+    "mode_without_failure": 18
+  },
+  "product_quality_counts": {
+    "L": 6000,
+    "M": 2997,
+    "H": 1003
+  },
+  "feature_profiles": {
+    "air_temperature_c": {
+      "count": 10000,
+      "min": 22.15,
+      "p01": 22.75,
+      "median": 26.95,
+      "p99": 30.95,
+      "max": 31.35,
+      "mean": 26.85493
+    },
+    "process_temperature_c": {
+      "count": 10000,
+      "min": 32.55,
+      "p01": 33.45,
+      "median": 36.95,
+      "p99": 40.05,
+      "max": 40.65,
+      "mean": 36.85556
+    },
+    "rotational_speed_rpm": {
+      "count": 10000,
+      "min": 1168.0,
+      "p01": 1275.0,
+      "median": 1503.0,
+      "p99": 2188.01,
+      "max": 2886.0,
+      "mean": 1538.7761
+    },
+    "torque_nm": {
+      "count": 10000,
+      "min": 3.8,
+      "p01": 16.7,
+      "median": 40.1,
+      "p99": 62.8,
+      "max": 76.6,
+      "mean": 39.98691
+    },
+    "tool_wear_min": {
+      "count": 10000,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 108.0,
+      "p99": 222.0,
+      "max": 253.0,
+      "mean": 107.951
+    }
+  },
+  "assumptions": [
+    "power_w = torque x angular speed is a derived feature (physics), added for convenience.",
+    "Label inconsistencies are flagged, not corrected.",
+    "Strong class imbalance: use stratified splits and report precision / recall / F1, not accuracy alone."
+  ]
+}

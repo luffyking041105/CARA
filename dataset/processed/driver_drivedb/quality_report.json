@@ -1,0 +1,91 @@
+{
+  "dataset": "driver_drivedb",
+  "generated_utc": "2026-12-07T06:54:13+00:00",
+  "source": "PhysioNet drivedb v1.0.0 (ODC-By 1.0), Healey & Picard 2005",
+  "match": "PARTIAL: real drivers, physiological signals only, no stress ratings",
+  "records": 18,
+  "total_minutes": 1334.125341,
+  "all_checksums_ok": true,
+  "records_without_hr": [
+    "drive03",
+    "drive14"
+  ],
+  "records_without_marker": [
+    "drive01",
+    "drive03"
+  ],
+  "records_without_hand_gsr": [
+    "drive02",
+    "drive13"
+  ],
+  "identical_signals_across_records": [
+    {
+      "signal": "ecg",
+      "records": [
+        "drive13",
+        "drive14"
+      ]
+    },
+    {
+      "signal": "emg",
+      "records": [
+        "drive13",
+        "drive14"
+      ]
+    },
+    {
+      "signal": "foot_gsr",
+      "records": [
+        "drive13",
+        "drive14"
+      ]
+    },
+    {
+      "signal": "marker",
+      "records": [
+        "drive13",
+        "drive14"
+      ]
+    },
+    {
+      "signal": "resp",
+      "records": [
+        "drive13",
+        "drive14"
+      ]
+    }
+  ],
+  "excluded_from_modelling_as_duplicate": {
+    "drive14": "drive13"
+  },
+  "records_for_modelling": 17,
+  "windows_60s": 1328,
+  "marker_events_per_record": {
+    "drive01": 0,
+    "drive02": 11,
+    "drive03": 0,
+    "drive04": 9,
+    "drive05": 13,
+    "drive06": 8,
+    "drive07": 8,
+    "drive08": 7,
+    "drive09": 8,
+    "drive10": 8,
+    "drive11": 8,
+    "drive12": 8,
+    "drive13": 7,
+    "drive14": 7,
+    "drive15": 8,
+    "drive16": 5,
+    "drive17a": 2,
+    "drive17b": 3
+  },
+  "assumptions": [
+    "No stress labels assigned; segment mapping from markers is a separate reviewed step.",
+    "Marker events: rising crossings of (median + half the distance to the 99.9th percentile), merged within 60 s.",
+    "Channel names normalised case-insensitively (e.g. 'hand GSr' -> hand_gsr).",
+    "GSR / RESP / EMG units are not named in the headers: treat as relative signals.",
+    "Not a medical or psychological diagnosis."
+  ],
+  "split_guidance": "Split by record (driver/drive), never by window: windows from one drive are strongly correlated."
+}

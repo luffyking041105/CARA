@@ -1,0 +1,372 @@
+{
+  "note": "Computed on every 20th row of all weekly files. p01/p99 suggest plausible input ranges; they are observed values, not manufacturer limits.",
+  "all_vehicles": {
+    "speed_kmh": {
+      "count": 1121797,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 43.0,
+      "p99": 115.0,
+      "max": 173.0,
+      "mean": 40.398898
+    },
+    "engine_rpm": {
+      "count": 1097740,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 1242.0,
+      "p99": 2976.0,
+      "max": 6207.0,
+      "mean": 1168.209727
+    },
+    "absolute_load_pct": {
+      "count": 823596,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 24.705883,
+      "p99": 79.215691,
+      "max": 21101.960938,
+      "mean": 29.661438
+    },
+    "maf_g_s": {
+      "count": 912921,
+      "min": 0.0,
+      "p01": 0.07,
+      "median": 5.39,
+      "p99": 44.849998,
+      "max": 252.269989,
+      "mean": 9.68006
+    },
+    "outside_air_temp_c": {
+      "count": 653437,
+      "min": -40.0,
+      "p01": -11.0,
+      "median": 15.0,
+      "p99": 37.0,
+      "max": 60.0,
+      "mean": 14.284158
+    },
+    "fuel_rate_l_h": {
+      "count": 44806,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 0.0,
+      "p99": 9.749639,
+      "max": 49.700001,
+      "mean": 0.884443
+    },
+    "hv_battery_current_a": {
+      "count": 186449,
+      "min": -362.25,
+      "p01": -133.10521,
+      "median": -4.579987,
+      "p99": 93.875977,
+      "max": 185.400009,
+      "mean": -11.711093
+    },
+    "hv_battery_soc_pct": {
+      "count": 186449,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 33.0,
+      "p99": 100.0,
+      "max": 100.000031,
+      "mean": 37.27123
+    },
+    "hv_battery_voltage_v": {
+      "count": 186449,
+      "min": 170.5,
+      "p01": 191.0,
+      "median": 309.5,
+      "p99": 391.0,
+      "max": 397.375,
+      "mean": 299.384243
+    }
+  },
+  "by_vehicle_type": {
+    "EV": {
+      "speed_kmh": {
+        "count": 23830,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 40.34,
+        "p99": 106.695498,
+        "max": 129.339996,
+        "mean": 38.622062
+      },
+      "engine_rpm": {
+        "count": 0
+      },
+      "absolute_load_pct": {
+        "count": 0
+      },
+      "maf_g_s": {
+        "count": 0
+      },
+      "outside_air_temp_c": {
+        "count": 23830,
+        "min": -15.5,
+        "p01": -11.0,
+        "median": 11.0,
+        "p99": 33.5,
+        "max": 36.0,
+        "mean": 11.923982
+      },
+      "fuel_rate_l_h": {
+        "count": 0
+      },
+      "hv_battery_current_a": {
+        "count": 23830,
+        "min": -286.5,
+        "p01": -92.0,
+        "median": -11.5,
+        "p99": 51.5,
+        "max": 118.5,
+        "mean": -15.176563
+      },
+      "hv_battery_soc_pct": {
+        "count": 23830,
+        "min": 9.634146,
+        "p01": 27.195122,
+        "median": 77.560974,
+        "p99": 100.0,
+        "max": 100.0,
+        "mean": 75.342326
+      },
+      "hv_battery_voltage_v": {
+        "count": 23830,
+        "min": 322.0,
+        "p01": 358.0,
+        "median": 380.5,
+        "p99": 394.5,
+        "max": 395.5,
+        "mean": 379.642237
+      }
+    },
+    "HEV": {
+      "speed_kmh": {
+        "count": 279362,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 46.0,
+        "p99": 114.0,
+        "max": 148.0,
+        "mean": 43.998852
+      },
+      "engine_rpm": {
+        "count": 279357,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 1184.0,
+        "p99": 3143.44,
+        "max": 5522.0,
+        "mean": 1053.835397
+      },
+      "absolute_load_pct": {
+        "count": 276282,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 24.313726,
+        "p99": 71.372551,
+        "max": 21101.960938,
+        "mean": 27.233692
+      },
+      "maf_g_s": {
+        "count": 275342,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 4.45,
+        "p99": 36.9759,
+        "max": 114.089996,
+        "mean": 8.090766
+      },
+      "outside_air_temp_c": {
+        "count": 194888,
+        "min": -15.0,
+        "p01": -8.0,
+        "median": 17.0,
+        "p99": 34.0,
+        "max": 41.0,
+        "mean": 15.132647
+      },
+      "fuel_rate_l_h": {
+        "count": 0
+      },
+      "hv_battery_current_a": {
+        "count": 498,
+        "min": -99.049988,
+        "p01": -77.305536,
+        "median": 0.349976,
+        "p99": 111.474012,
+        "max": 114.849976,
+        "mean": 3.474587
+      },
+      "hv_battery_soc_pct": {
+        "count": 498,
+        "min": 18.734177,
+        "p01": 18.734177,
+        "median": 41.113922,
+        "p99": 53.949364,
+        "max": 54.291138,
+        "mean": 39.894233
+      },
+      "hv_battery_voltage_v": {
+        "count": 498,
+        "min": 264.0,
+        "p01": 269.485,
+        "median": 282.75,
+        "p99": 298.03,
+        "max": 302.0,
+        "mean": 282.235944
+      }
+    },
+    "ICE": {
+      "speed_kmh": {
+        "count": 656435,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 41.0,
+        "p99": 116.0,
+        "max": 173.0,
+        "mean": 38.881588
+      },
+      "engine_rpm": {
+        "count": 656213,
+        "min": 0.0,
+        "p01": 594.0,
+        "median": 1360.0,
+        "p99": 2947.0,
+        "max": 6207.0,
+        "mean": 1400.51333
+      },
+      "absolute_load_pct": {
+        "count": 547265,
+        "min": 0.0,
+        "p01": 9.411765,
+        "median": 24.705883,
+        "p99": 82.352943,
+        "max": 231.372559,
+        "mean": 30.888112
+      },
+      "maf_g_s": {
+        "count": 520124,
+        "min": 0.0,
+        "p01": 2.15,
+        "median": 6.67,
+        "p99": 48.849998,
+        "max": 252.269989,
+        "mean": 11.737888
+      },
+      "outside_air_temp_c": {
+        "count": 272598,
+        "min": -40.0,
+        "p01": -10.0,
+        "median": 16.0,
+        "p99": 42.0,
+        "max": 60.0,
+        "mean": 15.341961
+      },
+      "fuel_rate_l_h": {
+        "count": 91,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 2.5,
+        "p99": 38.314999,
+        "max": 49.700001,
+        "mean": 6.615385
+      },
+      "hv_battery_current_a": {
+        "count": 0
+      },
+      "hv_battery_soc_pct": {
+        "count": 0
+      },
+      "hv_battery_voltage_v": {
+        "count": 0
+      }
+    },
+    "PHEV": {
+      "speed_kmh": {
+        "count": 162170,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 44.1875,
+        "p99": 110.297842,
+        "max": 141.875,
+        "mean": 40.600338
+      },
+      "engine_rpm": {
+        "count": 162170,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 0.0,
+        "p99": 2725.31,
+        "max": 5570.0,
+        "mean": 425.227829
+      },
+      "absolute_load_pct": {
+        "count": 49,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 0.0,
+        "p99": 68.062744,
+        "max": 68.627449,
+        "mean": 17.967187
+      },
+      "maf_g_s": {
+        "count": 117455,
+        "min": 0.15,
+        "p01": 0.17,
+        "median": 0.71,
+        "p99": 31.7346,
+        "max": 92.949997,
+        "mean": 4.293094
+      },
+      "outside_air_temp_c": {
+        "count": 162121,
+        "min": -24.5,
+        "p01": -13.0,
+        "median": 10.5,
+        "p99": 33.5,
+        "max": 40.75,
+        "mean": 11.832457
+      },
+      "fuel_rate_l_h": {
+        "count": 44715,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 0.0,
+        "p99": 9.659209,
+        "max": 19.924206,
+        "mean": 0.87278
+      },
+      "hv_battery_current_a": {
+        "count": 162121,
+        "min": -362.25,
+        "p01": -136.990002,
+        "median": -4.019989,
+        "p99": 97.5,
+        "max": 185.400009,
+        "mean": -11.248354
+      },
+      "hv_battery_soc_pct": {
+        "count": 162121,
+        "min": 0.0,
+        "p01": 0.0,
+        "median": 20.0,
+        "p99": 97.254936,
+        "max": 100.000031,
+        "mean": 31.667141
+      },
+      "hv_battery_voltage_v": {
+        "count": 162121,
+        "min": 170.5,
+        "p01": 190.5,
+        "median": 300.5,
+        "p99": 386.0,
+        "max": 397.375,
+        "mean": 287.639879
+      }
+    }
+  }
+}

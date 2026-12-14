@@ -1,0 +1,88 @@
+{
+  "dataset": "engine_cmapss",
+  "generated_utc": "2026-12-07T06:53:20+00:00",
+  "source": "NASA PCoE C-MAPSS Turbofan Engine Degradation Simulation Data Set",
+  "match": "PROXY: simulated aircraft turbofan engines, not passenger-car engines",
+  "outputs": [
+    "cmapss_train.csv",
+    "cmapss_test.csv",
+    "cmapss_test_last_cycle.csv"
+  ],
+  "per_subset": {
+    "FD001": {
+      "description": "1 operating condition, 1 fault mode (HPC degradation)",
+      "train_engines": 100,
+      "train_rows": 20631,
+      "test_engines": 100,
+      "test_rows": 13096,
+      "train_life_cycles": {
+        "min": 128,
+        "max": 362
+      },
+      "missing_values": 0,
+      "duplicate_rows": 0,
+      "near_constant_sensors_train": [
+        "sensor_1",
+        "sensor_5",
+        "sensor_10",
+        "sensor_16",
+        "sensor_18",
+        "sensor_19"
+      ]
+    },
+    "FD002": {
+      "description": "6 operating conditions, 1 fault mode (HPC degradation)",
+      "train_engines": 260,
+      "train_rows": 53759,
+      "test_engines": 259,
+      "test_rows": 33991,
+      "train_life_cycles": {
+        "min": 128,
+        "max": 378
+      },
+      "missing_values": 0,
+      "duplicate_rows": 0,
+      "near_constant_sensors_train": []
+    },
+    "FD003": {
+      "description": "1 operating condition, 2 fault modes (HPC + fan degradation)",
+      "train_engines": 100,
+      "train_rows": 24720,
+      "test_engines": 100,
+      "test_rows": 16596,
+      "train_life_cycles": {
+        "min": 145,
+        "max": 525
+      },
+      "missing_values": 0,
+      "duplicate_rows": 0,
+      "near_constant_sensors_train": [
+        "sensor_1",
+        "sensor_5",
+        "sensor_16",
+        "sensor_18",
+        "sensor_19"
+      ]
+    },
+    "FD004": {
+      "description": "6 operating conditions, 2 fault modes (HPC + fan degradation)",
+      "train_engines": 249,
+      "train_rows": 61249,
+      "test_engines": 248,
+      "test_rows": 41214,
+      "train_life_cycles": {
+        "min": 128,
+        "max": 543
+      },
+      "missing_values": 0,
+      "duplicate_rows": 0,
+      "near_constant_sensors_train": []
+    }
+  },
+  "assumptions": [
+    "rul_capped = min(rul, 125); a literature convention, not a NASA label.",
+    "health_pct = rul_capped / 125 x 100: engineering-derived, defined by CARA.",
+    "Near-constant sensors are reported, not dropped: dropping is a per-model feature-selection decision."
+  ],
+  "split_guidance": "Split by engine (subset + unit). Evaluate on cmapss_test_last_cycle.csv for comparability with published results."
+}

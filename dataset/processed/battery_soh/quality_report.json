@@ -1,0 +1,80 @@
+{
+  "dataset": "battery_soh",
+  "generated_utc": "2026-12-07T06:53:16+00:00",
+  "source": "NASA PCoE Randomized Battery Usage 2: Room Temperature Random Walk (US Government Works)",
+  "outputs": [
+    "battery_reference_cycles.csv",
+    "battery_step_summary.csv"
+  ],
+  "rows": {
+    "reference_cycles": 146,
+    "steps": 42506
+  },
+  "per_cell": {
+    "RW3": {
+      "reference_discharges": 44,
+      "complete": 44,
+      "incomplete_step_indices": [],
+      "first_capacity_ah": 2.008966,
+      "last_capacity_ah": 1.064321,
+      "last_soh_pct": 52.978532,
+      "rw_cycles_at_last_reference": 814,
+      "first_datetime": "2013-12-30T00:42:36",
+      "last_datetime": "2014-05-31T20:02:59",
+      "soh_monotonic_violations": 0
+    },
+    "RW4": {
+      "reference_discharges": 38,
+      "complete": 38,
+      "incomplete_step_indices": [],
+      "first_capacity_ah": 1.978276,
+      "last_capacity_ah": 1.129217,
+      "last_soh_pct": 57.080834,
+      "rw_cycles_at_last_reference": 694,
+      "first_datetime": "2013-12-30T00:59:13",
+      "last_datetime": "2014-05-27T06:43:02",
+      "soh_monotonic_violations": 1
+    },
+    "RW5": {
+      "reference_discharges": 42,
+      "complete": 42,
+      "incomplete_step_indices": [],
+      "first_capacity_ah": 1.969758,
+      "last_capacity_ah": 1.128136,
+      "last_soh_pct": 57.272818,
+      "rw_cycles_at_last_reference": 715,
+      "first_datetime": "2013-12-29T23:37:04",
+      "last_datetime": "2014-05-28T02:58:23",
+      "soh_monotonic_violations": 1
+    },
+    "RW6": {
+      "reference_discharges": 22,
+      "complete": 22,
+      "incomplete_step_indices": [],
+      "first_capacity_ah": 1.929202,
+      "last_capacity_ah": 1.310989,
+      "last_soh_pct": 67.954985,
+      "rw_cycles_at_last_reference": 385,
+      "first_datetime": "2014-02-26T22:35:26",
+      "last_datetime": "2014-05-28T00:20:38",
+      "soh_monotonic_violations": 0
+    }
+  },
+  "temperature_glitches": {
+    "temperature_samples_masked": 2205656,
+    "valid_range_c": [
+      -20.0,
+      80.0
+    ],
+    "note": "Out-of-range temperature samples (e.g. -4094) set to NaN before step statistics."
+  },
+  "assumptions": [
+    "SOH uses each cell's first complete reference capacity as C_rated, because NASA publishes no rated capacity.",
+    "capacity_ah = integral of current over the 2 A reference discharge / 3600.",
+    "Reference discharge counted complete if end voltage <= 3.25 V and duration >= 600 s.",
+    "rw_cycles_completed counts 'charge (after random walk discharge)' steps before the reference. This gives about 18 recharges between reference checks, whereas NASA's README says references follow every 50 random-walk cycles; NASA likely counts 5-minute discharge pulses or another unit. Treat it as a usage index, and prefer cumulative_ah_discharged as the physical usage feature.",
+    "soh_monotonic_violations counts SOH increases of more than 2 points between consecutive checks (capacity recovery after rest is physically possible; these are flagged, not removed)."
+  ],
+  "split_guidance": "Chronological data: split by cell (e.g. leave-one-cell-out) or by time. Never shuffle rows.",
+  "size_warning": "Only about 140 labelled SOH points across 4 cells: an LSTM on these alone is small; report it as such."
+}

@@ -1,0 +1,19 @@
+record,duration_min,frame_rate_hz,signals,has_hr,has_marker,has_hand_gsr,marker_events,checksums_ok,hr_median_bpm,original_signal_names,notes,duplicate_of,use_for_modelling
+drive01,66.12795698924731,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|resp,True,False,True,0,True,86.0,ECG|EMG|foot GSR|hand GSR|HR|RESP,,,True
+drive02,83.93118279569893,15.5,ecg|foot_gsr|hr_bpm|marker|resp,True,True,False,11,True,69.99300069993001,ECG|foot GSR|HR|marker|RESP,,,True
+drive03,92.71344086021506,31.0,ecg|foot_gsr|hand_gsr|resp,False,False,True,0,True,,ECG|foot GSR|hand GSR|RESP,,,True
+drive04,82.00645161290322,15.5,ecg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,9,True,77.0,ECG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive05,84.26559139784946,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,13,True,71.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive06,80.77741935483871,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,88.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive07,88.647311827957,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,74.0,ECG|EMG|foot GSR|hand GSr|HR|marker|RESP,,,True
+drive08,81.19247311827958,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,7,True,64.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive09,70.87311827956988,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,69.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive10,81.28172043010753,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,78.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive11,81.21827956989247,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,65.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive12,83.07204301075268,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,85.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive13,80.46881720430108,15.5,ecg|emg|foot_gsr|hr_bpm|marker|resp,True,True,False,7,True,96.0,ECG|EMG|foot GSR|HR|marker|RESP,ecg identical to drive14; emg identical to drive14; foot_gsr identical to drive14; marker identical to drive14; resp identical to drive14,,True
+drive14,80.46881720430108,15.5,ecg|emg|foot_gsr|hand_gsr|marker|resp,False,True,True,7,True,,ECG|EMG|foot GSR|hand GSR|marker|RESP,ecg identical to drive13; emg identical to drive13; foot_gsr identical to drive13; marker identical to drive13; resp identical to drive13,drive13,False
+drive15,77.64408602150539,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,8,True,65.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive16,64.96559139784947,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,5,True,99.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive17a,29.035555555555558,15.0,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,2,True,75.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True
+drive17b,25.435483870967744,15.5,ecg|emg|foot_gsr|hand_gsr|hr_bpm|marker|resp,True,True,True,3,True,72.0,ECG|EMG|foot GSR|hand GSR|HR|marker|RESP,,,True

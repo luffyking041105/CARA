@@ -151,7 +151,23 @@ Edge is used on purpose: CARA listens with the browser's built-in speech recogni
 but not inside Electron/Tauri-style app shells. So no offline speech engine (Whisper) is needed. Internet is still
 needed for sign-in (Supabase), YouTube and Edge's speech recognition (Microsoft's online service).
 
-### Installing CARA on another laptop
+### Windows installer (easiest)
+
+The GitHub Release **v1.0.0** (repository page → *Releases*) holds the big files that cannot go in the repository:
+
+| Download | What it is |
+|---|---|
+| `CARA-Setup-1.0.0.exe` | Windows installer: CARA with its own private Python, every library, the 19 trained models, the processed data and the built interface. Installs for the current user (no administrator rights) to `%LOCALAPPDATA%\Programs\CARA`, adds Desktop and Start-menu shortcuts and an uninstaller. A ticked option installs **Ollama** and downloads **llama3:8b** (about 4.7 GB) for voice chat. Only Microsoft Edge (part of Windows) is needed besides. |
+| `CARA-trained-models.zip` | The 19 model files (`ml/models/**/*.joblib`, `*.keras`): unzip into the repository root to run CARA from source. |
+| `CARA-dataset-raw-ved.zip`, `CARA-dataset-raw-other.zip` | The original public datasets (`dataset/vehicle`, `driver`, `environment`): unzip into the repository root. The processed tables are already in the repository (`dataset/processed`). |
+
+**The 1.0.0 installer contains the project's `backend/.env` keys** (the owner's decision), so it signs in to the
+project's Supabase and searches YouTube without set-up. Anyone holding it holds those keys: share it only with people
+you trust, and keep the repository private. Rebuild it with
+`powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -IncludeKeys` (without `-IncludeKeys` the
+installer carries no keys; then put a `.env` into `%LOCALAPPDATA%\Programs\CARA\backend\`).
+
+### Installing CARA on another laptop (from source)
 
 GitHub has the code, but not the trained models (too big for GitHub) or `backend/.env` (your keys).
 `desktop/setup.ps1` moves those and sets up everything else (Windows 10/11):

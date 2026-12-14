@@ -1,0 +1,266 @@
+{
+  "protocol_source": "Healey & Picard 2005, IEEE T-ITS 6(2):156-166",
+  "rules": {
+    "rest_range_min": [
+      13.0,
+      17.0
+    ],
+    "min_driving_period_min": 3.0,
+    "skip_after_boundary_min": 1.0
+  },
+  "accepted_records": [
+    "drive06",
+    "drive07",
+    "drive08",
+    "drive09",
+    "drive10",
+    "drive11",
+    "drive12",
+    "drive13",
+    "drive15"
+  ],
+  "rejected_records": [
+    "drive01",
+    "drive02",
+    "drive03",
+    "drive04",
+    "drive05",
+    "drive14",
+    "drive16",
+    "drive17a",
+    "drive17b"
+  ],
+  "labelled_windows_by_level": {
+    "high": 248,
+    "low": 225,
+    "medium": 104
+  },
+  "labelled_windows_by_segment": {
+    "rest1": 119,
+    "city1": 117,
+    "rest2": 106,
+    "city3": 88,
+    "highway1": 56,
+    "highway2": 48,
+    "city2": 43
+  },
+  "records": {
+    "drive01": {
+      "accepted": false,
+      "reason": "no marker channel / no marker events"
+    },
+    "drive02": {
+      "accepted": false,
+      "reason": "11 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        1.27,
+        2.41,
+        5.22,
+        19.85,
+        32.26,
+        40.95,
+        47.04,
+        54.21,
+        61.87,
+        69.01,
+        83.89
+      ]
+    },
+    "drive03": {
+      "accepted": false,
+      "reason": "no marker channel / no marker events"
+    },
+    "drive04": {
+      "accepted": false,
+      "reason": "9 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        0.27,
+        15.66,
+        35.46,
+        43.66,
+        49.18,
+        54.81,
+        57.0,
+        66.84,
+        81.68
+      ]
+    },
+    "drive05": {
+      "accepted": false,
+      "reason": "13 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        15.67,
+        31.68,
+        39.42,
+        45.45,
+        53.05,
+        55.81,
+        60.07,
+        61.85,
+        64.0,
+        65.63,
+        67.98,
+        70.18,
+        83.77
+      ]
+    },
+    "drive06": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        1.6,
+        16.65,
+        31.16,
+        38.47,
+        45.01,
+        52.65,
+        64.94,
+        79.98
+      ]
+    },
+    "drive07": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        1.6,
+        16.66,
+        32.78,
+        43.85,
+        53.67,
+        61.31,
+        71.42,
+        86.48
+      ]
+    },
+    "drive08": {
+      "accepted": true,
+      "reason": "7 markers: start marker missing, first rest begins with the recording; passes all checks",
+      "boundaries_min": [
+        0.0,
+        15.56,
+        27.87,
+        35.11,
+        44.61,
+        52.25,
+        65.68,
+        80.73
+      ]
+    },
+    "drive09": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks; final rest cut short by the end of the recording",
+      "boundaries_min": [
+        0.95,
+        16.61,
+        35.82,
+        44.24,
+        49.49,
+        56.56,
+        68.82,
+        70.87
+      ]
+    },
+    "drive10": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        2.58,
+        17.62,
+        32.85,
+        41.58,
+        46.84,
+        53.88,
+        65.94,
+        80.71
+      ]
+    },
+    "drive11": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        1.46,
+        16.48,
+        32.29,
+        39.63,
+        47.0,
+        53.95,
+        65.64,
+        80.67
+      ]
+    },
+    "drive12": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        5.18,
+        20.2,
+        33.42,
+        41.15,
+        47.63,
+        55.72,
+        67.35,
+        82.41
+      ]
+    },
+    "drive13": {
+      "accepted": true,
+      "reason": "7 markers: end marker missing, final rest ends with the recording; passes all checks",
+      "boundaries_min": [
+        0.17,
+        15.44,
+        32.3,
+        39.85,
+        45.65,
+        53.41,
+        64.01,
+        80.47
+      ]
+    },
+    "drive14": {
+      "accepted": false,
+      "reason": "excluded in preprocessing (duplicate of drive13)"
+    },
+    "drive15": {
+      "accepted": true,
+      "reason": "8 markers; passes all checks",
+      "boundaries_min": [
+        0.25,
+        15.36,
+        27.83,
+        35.13,
+        41.14,
+        47.95,
+        59.77,
+        75.07
+      ]
+    },
+    "drive16": {
+      "accepted": false,
+      "reason": "5 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        0.79,
+        15.62,
+        31.89,
+        44.22,
+        51.05
+      ]
+    },
+    "drive17a": {
+      "accepted": false,
+      "reason": "2 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        0.11,
+        15.86
+      ]
+    },
+    "drive17b": {
+      "accepted": false,
+      "reason": "3 markers: does not match the 8-boundary protocol",
+      "markers_min": [
+        0.35,
+        9.98,
+        25.01
+      ]
+    }
+  }
+}

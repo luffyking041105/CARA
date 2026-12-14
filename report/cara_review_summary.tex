@@ -1,0 +1,190 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[compact]{titlesec}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{nosep,leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\titlespacing*{\subsection}{0pt}{4pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\vspace{-1.2cm}\textbf{CARA: Human-Centred Digital-Twin Driving Companion}\\
+\large Project Review Summary: Data, Models and Decision Engine}
+\author{Final-Year Project}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.2cm}
+
+\section{What CARA Is}
+CARA is a \textbf{software-only} driving assistant. Three \textbf{digital twins} model the car, the driver and the
+surroundings: the \emph{Vehicle Twin} (battery, engine, brakes, tyres), the \emph{Driver Twin} (wellness) and the
+\emph{Environment Twin} (weather, road, traffic, visibility). A \textbf{deterministic decision engine} turns their
+outputs into one \emph{advisory} recommendation: \textbf{Emergency Alert, Take Rest, Slow Down, Vehicle Service} or
+\textbf{Safe Driving}. CARA never controls the vehicle. The machine-learning models estimate health and wellness; the
+safety decision is always made by fixed rules.
+
+\section{Data Collection}
+We used only free, openly licensed public datasets. No open dataset contains brake or tyre wear or driver wellness
+labels, so we built two documented simulators driven by \emph{real} driving data. Each dataset is labelled \textbf{Real}
+(real measurements), \textbf{Proxy} (real data from a related domain) or \textbf{Synthetic} (simulated).
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l L r l@{}}
+\toprule
+\textbf{Dataset} & \textbf{What it contains} & \textbf{Size} & \textbf{Used for} \\
+\midrule
+NASA Li-ion Battery (RW3--RW6) & Lab battery cells cycled until aged & 146 capacity checks & Battery health (M01--M03) \\
+NASA C-MAPSS FD001--FD004 & Simulated turbofan engines run to failure (Proxy) & 709 + 707 engines & Engine life (M04--M06) \\
+Vehicle Energy Dataset (VED) & Real driving logs of 384 cars & 22.4 M rows, 32,552 trips & Input to both simulators \\
+PhysioNet drivedb & Heart rate, skin conductance, breathing of real drivers & 18 recordings & Driver stress (M12) \\
+AI4I 2020 (UCI) & Machine sensor readings and failures (Proxy) & 10,000 rows & Rare-failure method (M13) \\
+UK STATS19 2023--24 & Road collisions with weather, road, light & 205,185 collisions & Checking the risk score \\
+Metro I-94 Traffic (UCI) & Hourly traffic volume and weather & 48,204 rows & Traffic density scale \\
+CARA wear simulator & Brake/tyre wear from real VED trips (Synthetic) & 23,925 snapshots & Brakes, tyres (M07--M10) \\
+CARA wellness simulator & Driver sessions from VED + drivedb heart rate (Synthetic) & 60,000 sessions & Driver wellness (M11) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Data Analysis (Key Findings)}
+\begin{itemize}
+  \item \textbf{Battery:} health (SOH) falls steadily with charge throughput, from 100\% to 53--68\% per cell, close
+        to linear.
+  \item \textbf{Engine:} engines run 128--543 cycles before failure. Sensor 11 stays flat and then rises sharply near
+        failure, so there is a clear degradation signal.
+  \item \textbf{Driving (VED):} most trips are short urban journeys (median 4.2 km, 6.9 min). Electric cars brake
+        with more energy per km, but VED holds only 3 EVs.
+  \item \textbf{Driver stress:} median heart rate rises from rest to highway to city driving, so physiology carries a
+        real stress signal.
+  \item \textbf{Class imbalance:} machine failures are 3.4\% of AI4I; \emph{high\_risk} drivers are 1.05\% of the
+        wellness data. We therefore report F1 and precision/recall, not accuracy alone.
+  \item \textbf{Road risk (STATS19):} unlit darkness makes collisions 1.47$\times$ more severe. Weather and road
+        surface change severity very little (storm 1.11, icy 0.99).
+\end{itemize}
+
+\section{Data Preprocessing}
+\begin{itemize}
+  \item \textbf{Cleaning:} impossible values were set to missing and never invented. Examples: 2.2 M bad battery
+        temperature samples, 11 impossible traffic values, and 7,629 duplicate traffic rows merged. Each dataset has
+        a saved quality report.
+  \item \textbf{Labels:} battery SOH = capacity / first capacity. Engine life is capped at 125 cycles (the standard
+        C-MAPSS convention), giving health = RUL/125. drivedb stress labels come from the study's drive protocol
+        (rest = low, highway = medium, city = high); 9 of 18 recordings passed the timing checks.
+  \item \textbf{Features:} for the engine, operating conditions were normalised with K-means (6 regimes), and the last
+        value, mean and slope over 30 cycles were computed for each sensor. For the driver, each person's first rest
+        period is their personal baseline. For brakes and tyres, we used km since replacement, braking energy,
+        harsh events, stops and temperature.
+  \item \textbf{Leakage prevented:} we split by \emph{group}, never by random row: by battery cell, engine,
+        vehicle or drive. Hidden simulator values and the AI4I failure-mode columns are never used as model inputs.
+\end{itemize}
+
+\section{Model Selection}
+For each task we compared simple \textbf{baselines} (mean, linear/ridge, mileage-only, mood-only) with
+\textbf{Random Forest}, \textbf{XGBoost} and, for time series, an \textbf{LSTM}. Tree ensembles suit tabular sensor
+data, need little data and are explainable. The LSTM was tested because the battery and engine data are sequences.
+The model used by the app is the one with the \textbf{lowest held-out error that clearly beats its baseline}. The
+Environment Risk Score is a fixed weighted formula, not a trained model.
+
+\section{Model Training}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+\textbf{Models} & \textbf{Validation} & \textbf{Tuning} \\
+\midrule
+M01--M03 Battery & Leave-one-cell-out (4 cells); the LSTM uses ordered windows of 4 checks & Nested CV; LSTM: 5-seed ensemble, early stopping \\
+M04--M06 Engine & Tested once on NASA's official 707 test engines & 3-fold GroupKFold by engine; LSTM: 2 architectures compared on validation engines \\
+M07--M10 Brakes, tyres & 20\% of \emph{vehicles} held out (4,800 snapshots) & 5-fold GroupKFold by vehicle \\
+M11 Wellness & Stratified 80/20 (12,000 test sessions) & 5-fold CV on macro-F1, balanced class weights \\
+M12 Stress & Leave-one-drive-out (9 drives) & Nested leave-one-drive-out \\
+M13 Machine failure & Stratified 80/20 (2,000 test rows) & 5-fold CV on average precision; RF beat XGBoost \\
+\bottomrule
+\end{tabularx}
+\end{center}
+All seeds are fixed (42), and the whole pipeline reruns with one command (\texttt{python ml/run\_training\_pipeline.py}).
+Libraries: scikit-learn, XGBoost, TensorFlow.
+
+\section{Model Testing (Held-Out Results)}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l l l L@{}}
+\toprule
+\textbf{ID} & \textbf{Predicts} & \textbf{Algorithm} & \textbf{Result on unseen data} & \textbf{Simple baseline} \\
+\midrule
+\textbf{M01} & Battery SOH (\%) & Random Forest & RMSE \textbf{1.80}, $R^2$ 0.975 & Linear 1.97 \\
+M03 & Next battery check & LSTM & RMSE 1.66 & No-change 2.22 \\
+\textbf{M05} & Engine life (cycles) & XGBoost & RMSE \textbf{12.57}, $R^2$ 0.911 & Ridge 22.01 \\
+M06 & Engine life (cycles) & Stacked LSTM & RMSE 14.79, $R^2$ 0.877 & Ridge 22.01 \\
+\textbf{M07} & Brake health (\%) & Random Forest & RMSE \textbf{8.92}, $R^2$ 0.904 & Mileage only 15.15 \\
+\textbf{M09} & Tyre health (\%) & Random Forest & RMSE \textbf{8.53}, $R^2$ 0.910 & Mileage only 10.88 \\
+\textbf{M11} & Driver wellness (4 classes) & Random Forest & Accuracy \textbf{88.1\%}, macro-F1 0.699 & Mood-only rule F1 0.550 \\
+M12 & Driver stress (3 levels) & Random Forest & Accuracy 63.3\%, macro-F1 0.566 & Logistic F1 0.576 \\
+M13 & Machine failure & Random Forest & F1 0.846, average precision 0.862 & Logistic F1 0.500 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Bold} = the models used in the app. XGBoost versions (M02, M08, M10) and RF engine (M04) were close but
+worse. The models cut brake error by 41\% and tyre error by 22\% compared with a fixed service interval.
+\textbf{Safety tuning (M11):} we lowered the \emph{high\_risk} decision threshold to 0.15. This raised high-risk recall
+from 32\% to \textbf{79\%}, accepting more false alarms (precision 0.18). No high-risk driver was ever predicted
+``normal''. Each prediction is shown with its expected error and a ``why'' explanation (SHAP / decision-path).
+
+\section{How the Decision Engine Works}
+\textbf{Step 1: Vehicle Health Score.} The model outputs become health values from 0 to 100, which are combined as
+\[ \text{VHS} = 0.25\,\text{Battery} + 0.30\,\text{Brakes} + 0.25\,\text{Engine} + 0.20\,\text{Tyres}. \]
+\textbf{Step 2: Environmental Risk Score.} Each input is scored from 0 to 100: weather (Clear 0, Rain 45, Fog 65,
+Storm 90), road (Dry 0, Wet 40, Icy 90), traffic = density $\times$ 100, and visibility =
+$(1-\text{km}/10)\times 100$. They are combined as
+\[ \text{ERS} = 0.30\,W + 0.25\,T + 0.25\,R + 0.20\,V. \]
+\textbf{Step 3: Driver state.} This comes from the mood the driver reports plus model M11. The model can \emph{add} a
+warning (e.g.\ fatigued $\rightarrow$ treated as Tired) but can never remove one the driver reported.
+
+\textbf{Step 4: Rules, checked from top to bottom. The first match wins.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}c l L@{}}
+\toprule
+\textbf{Priority} & \textbf{Recommendation} & \textbf{Rule} \\
+\midrule
+1 & Emergency Alert & (Brakes $<30$ or Engine $<25$) and (driver Tired/Angry/Stressed or ERS $\ge60$); or ERS $\ge85$ \\
+2 & Take Rest & Driver is Tired \\
+3 & Slow Down & ERS $\ge60$, or driver is Angry or Stressed \\
+4 & Vehicle Service & VHS $<60$, or any component health $<40$ \\
+5 & Safe Driving & None of the above \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The engine also returns \emph{why} it chose the result (e.g.\ ``brake health 27 $<$ 30''). A local LLM (Llama 3)
+only \textbf{explains} the decision in friendly words. Every LLM reply is checked automatically: it may not change the
+advice, invent numbers or use medical wording, otherwise a fixed template is used. On an unseen test set, 28 of 30
+explanations passed every check; the other 2 were caught and replaced.
+
+\section{How We Built It}
+\begin{enumerate}
+  \item \textbf{ML pipeline (Python):} preprocessing $\rightarrow$ simulators $\rightarrow$ training of 13 models
+        $\rightarrow$ saved metrics, model cards and test predictions.
+  \item \textbf{Digital twins + decision engine (\texttt{cara\_core}):} load the selected models, rebuild features from
+        raw inputs and apply the rules. Tests confirm the twins reproduce each model's saved predictions and match
+        the frontend rules exactly.
+  \item \textbf{Backend (FastAPI):} serves assessments, random demo scenarios, explanations and chat; Supabase
+        stores user accounts and history.
+  \item \textbf{Frontend (React) + desktop app:} cockpit screens for the three twins, recommendations, and a
+        voice assistant (browser speech, wake word ``CARA'') that briefs the driver and answers questions.
+  \item \textbf{Testing:} 154 backend tests and 33 frontend tests pass.
+\end{enumerate}
+
+\section{Limitations (Stated Honestly)}
+Engine data is aircraft engines (Proxy) and battery data is 4 lab cells. Brake, tyre and wellness labels are
+simulated, so those results are simulation-based. EVs are weak because VED has only 3. M12 uses only 9 real drives,
+so it is informational only. The rule thresholds and ERS weights are design choices that have not been validated on
+real driving. CARA gives no medical diagnosis and uses no camera.
+
+\end{document}

@@ -1,0 +1,173 @@
+{
+  "dataset": "synthetic_vehicle_component_wear",
+  "generated_utc": "2026-12-07T06:55:06+00:00",
+  "dataset_id": "cara_synth_vehicle_component_wear_v1",
+  "synthetic": true,
+  "seed": 2026,
+  "real_inputs": "VED trip_summary.csv (real driving behaviour per trip) + VED vehicles.csv (type, weight class)",
+  "parameters": {
+    "pad_new_mm": 12.0,
+    "pad_min_mm": 3.0,
+    "target_pad_life_km_median_ice": 50000,
+    "harsh_pad_coeff": 0.5,
+    "regen_share": {
+      "ICE": 0.0,
+      "HEV": 0.5,
+      "PHEV": 0.6,
+      "EV": 0.7
+    },
+    "tread_new_mm": 8.0,
+    "tread_min_mm": 1.6,
+    "target_tyre_life_km_average": 60000,
+    "pressure_target_psi": 35.0,
+    "psi_per_degc": 0.178571,
+    "tpms_threshold_fraction": 0.75,
+    "under_coeff": 1.5,
+    "over_coeff": 0.8,
+    "style_coeff": 0.004,
+    "highway_coeff": 0.1,
+    "hidden_factor_sigma": 0.15,
+    "misaligned_share": 0.15,
+    "misalign_extra": [
+      0.1,
+      0.4
+    ],
+    "leak_psi_per_month": [
+      0.5,
+      3.0
+    ],
+    "reinflate_days": [
+      20,
+      120
+    ],
+    "lifetime_km_per_vehicle": 150000,
+    "snapshot_every_km": 2000,
+    "lb_to_kg": 0.4536,
+    "default_weight_lb": 3500
+  },
+  "calibrated": {
+    "k_pad_mm_per_mj": 0.000571,
+    "base_tyre_mm_per_km": 0.000107
+  },
+  "vehicles_simulated": 319,
+  "snapshots": 23925,
+  "vehicle_type_counts": {
+    "EV": 2,
+    "HEV": 88,
+    "ICE": 207,
+    "PHEV": 22
+  },
+  "sanity_pad_life_km_by_type": {
+    "EV": {
+      "count": 1,
+      "min": 121053.071549,
+      "p01": 121053.071549,
+      "median": 121053.071549,
+      "p99": 121053.071549,
+      "max": 121053.071549,
+      "mean": 121053.071549
+    },
+    "HEV": {
+      "count": 85,
+      "min": 54847.926486,
+      "p01": 54882.303731,
+      "median": 106874.408125,
+      "p99": 148066.002015,
+      "max": 149564.192917,
+      "mean": 107083.116154
+    },
+    "ICE": {
+      "count": 527,
+      "min": 23387.411569,
+      "p01": 23792.475925,
+      "median": 46688.995306,
+      "p99": 91847.814668,
+      "max": 138534.70575,
+      "mean": 48575.429629
+    },
+    "PHEV": {
+      "count": 21,
+      "min": 71478.603415,
+      "p01": 71481.924377,
+      "median": 109374.158199,
+      "p99": 140316.085725,
+      "max": 141500.562514,
+      "mean": 111208.124309
+    }
+  },
+  "sanity_tyre_life_km_by_type": {
+    "EV": {
+      "count": 7,
+      "min": 33397.783331,
+      "p01": 33399.696369,
+      "median": 33474.137368,
+      "p99": 39950.733427,
+      "max": 39952.573945,
+      "mean": 36214.184855
+    },
+    "HEV": {
+      "count": 225,
+      "min": 26819.013861,
+      "p01": 26849.440648,
+      "median": 48537.430014,
+      "p99": 68461.371526,
+      "max": 79827.967653,
+      "mean": 49059.753394
+    },
+    "ICE": {
+      "count": 559,
+      "min": 24845.364236,
+      "p01": 27010.623894,
+      "median": 45957.219264,
+      "p99": 67763.125508,
+      "max": 81335.216847,
+      "mean": 46236.34736
+    },
+    "PHEV": {
+      "count": 59,
+      "min": 35516.766346,
+      "p01": 35598.92746,
+      "median": 43603.674571,
+      "p99": 68928.137097,
+      "max": 69055.415254,
+      "mean": 46104.817764
+    }
+  },
+  "label_profiles": {
+    "brake_health_pct": {
+      "count": 23925,
+      "min": 0.004514,
+      "p01": 1.30848,
+      "median": 56.06885,
+      "p99": 98.777304,
+      "max": 99.995007,
+      "mean": 53.948102
+    },
+    "tyre_health_pct": {
+      "count": 23925,
+      "min": -0.01797,
+      "p01": 1.247011,
+      "median": 53.794021,
+      "p99": 98.927206,
+      "max": 99.994365,
+      "mean": 52.445931
+    },
+    "tpms_pressure_psi": {
+      "count": 23925,
+      "min": 20.75708,
+      "p01": 24.281087,
+      "median": 31.388145,
+      "p99": 37.165884,
+      "max": 40.857237,
+      "mean": 31.417123
+    }
+  },
+  "hidden_factors_file": "hidden_factors_DO_NOT_USE_AS_FEATURES.csv (for analysis only; never a model input)",
+  "assumptions": [
+    "Wear laws and parameters are typical engineering ranges chosen for this simulation, not measured data.",
+    "Pad wear proportional to friction braking energy; regenerative share by vehicle type is an assumption.",
+    "Tyre wear factors for pressure, style, highway share and weight are assumptions.",
+    "Driving behaviour, mileage pattern and ambient temperature are real (VED).",
+    "Models trained on this data learn the simulator; report results as simulation-based."
+  ]
+}

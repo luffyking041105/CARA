@@ -1,0 +1,237 @@
+{
+  "dataset": "synthetic_driver_wellness",
+  "generated_utc": "2026-12-07T06:55:08+00:00",
+  "dataset_id": "cara_synth_driver_wellness_v1",
+  "synthetic": true,
+  "seed": 7,
+  "sessions": 60000,
+  "real_inputs": {
+    "driving_behaviour": "VED trip_summary.csv (trips >= 2 km)",
+    "heart_rate_base": "PhysioNet drivedb median HR of 16 recordings (duplicate excluded)"
+  },
+  "parameters": {
+    "sleep_debt_points_per_hour": 9.0,
+    "night_dip_points": 30.0,
+    "afternoon_dip_points": 10.0,
+    "time_on_task_points_per_hour_after_2h": 12.0,
+    "fatigue_noise_sd": 8.0,
+    "reported_fatigue_scale": 0.8,
+    "reported_fatigue_sd": 10.0,
+    "sleep_missing": 0.35,
+    "hr_missing": 0.65,
+    "tired_reports_normal_p": 0.45,
+    "negative_mood_underreport_p": 0.25,
+    "scenarios": {
+      "daytime_commute": [
+        0.45,
+        [
+          6,
+          10
+        ],
+        [
+          10,
+          60
+        ],
+        7.0
+      ],
+      "daytime_errand": [
+        0.2,
+        [
+          10,
+          18
+        ],
+        [
+          5,
+          45
+        ],
+        7.2
+      ],
+      "evening_commute": [
+        0.15,
+        [
+          16,
+          20
+        ],
+        [
+          15,
+          75
+        ],
+        6.8
+      ],
+      "long_trip": [
+        0.12,
+        [
+          6,
+          22
+        ],
+        [
+          90,
+          300
+        ],
+        6.8
+      ],
+      "night_drive": [
+        0.08,
+        [
+          22,
+          30
+        ],
+        [
+          20,
+          240
+        ],
+        5.5
+      ]
+    },
+    "emotion_probabilities": {
+      "calm": 0.55,
+      "happy": 0.2,
+      "stressed": 0.17,
+      "angry": 0.08
+    },
+    "strain_by_emotion": {
+      "calm": [
+        12,
+        8
+      ],
+      "happy": [
+        8,
+        6
+      ],
+      "stressed": [
+        62,
+        14
+      ],
+      "angry": [
+        72,
+        13
+      ]
+    },
+    "aggression_quantile_band": {
+      "calm": [
+        0.0,
+        0.85
+      ],
+      "happy": [
+        0.0,
+        0.9
+      ],
+      "stressed": [
+        0.3,
+        1.0
+      ],
+      "angry": [
+        0.55,
+        1.0
+      ]
+    }
+  },
+  "class_distribution": {
+    "normal": 45595,
+    "stressed_agitated": 10657,
+    "fatigued": 3116,
+    "high_risk": 632
+  },
+  "class_share_pct": {
+    "normal": 75.99,
+    "stressed_agitated": 17.76,
+    "fatigued": 5.19,
+    "high_risk": 1.05
+  },
+  "reported_mood_vs_class_row_share": {
+    "Angry": {
+      "fatigued": 0.039,
+      "high_risk": 0.053,
+      "normal": 0.094,
+      "stressed_agitated": 0.814
+    },
+    "Happy": {
+      "fatigued": 0.024,
+      "high_risk": 0.002,
+      "normal": 0.973,
+      "stressed_agitated": 0.0
+    },
+    "Normal": {
+      "fatigued": 0.029,
+      "high_risk": 0.005,
+      "normal": 0.892,
+      "stressed_agitated": 0.075
+    },
+    "Stressed": {
+      "fatigued": 0.047,
+      "high_risk": 0.02,
+      "normal": 0.285,
+      "stressed_agitated": 0.648
+    },
+    "Tired": {
+      "fatigued": 0.639,
+      "high_risk": 0.046,
+      "normal": 0.315,
+      "stressed_agitated": 0.0
+    }
+  },
+  "missing": {
+    "sleep_hours_reported": 0.350367,
+    "heart_rate_bpm": 0.6474
+  },
+  "profiles": {
+    "reported_fatigue": {
+      "count": 60000,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 19.0,
+      "p99": 66.0,
+      "max": 100.0,
+      "mean": 21.0575
+    },
+    "hidden_true_fatigue": {
+      "count": 60000,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 23.2,
+      "p99": 76.5,
+      "max": 100.0,
+      "mean": 25.656323
+    },
+    "hidden_true_strain": {
+      "count": 60000,
+      "min": 0.0,
+      "p01": 0.0,
+      "median": 14.2,
+      "p99": 90.2,
+      "max": 100.0,
+      "mean": 24.899447
+    },
+    "heart_rate_bpm": {
+      "count": 21156,
+      "min": 43.0,
+      "p01": 56.0,
+      "median": 78.0,
+      "p99": 111.0,
+      "max": 129.0,
+      "mean": 79.88391
+    }
+  },
+  "model_inputs": [
+    "reported_mood",
+    "reported_fatigue",
+    "sleep_hours_reported",
+    "hour_of_day",
+    "continuous_driving_min",
+    "harsh_brakes_per_100km",
+    "harsh_accels_per_100km",
+    "speed_std_kmh",
+    "stops_per_km",
+    "heart_rate_bpm"
+  ],
+  "never_model_inputs": [
+    "scenario",
+    "hidden_*",
+    "session_id"
+  ],
+  "assumptions": [
+    "All effect sizes and thresholds are documented simulation assumptions, not measured outcomes.",
+    "Not a medical or psychological diagnosis.",
+    "Models trained on this data learn the simulator; report results as simulation-based."
+  ]
+}

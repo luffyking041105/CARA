@@ -278,7 +278,11 @@ def fail(message: str) -> int:
         tk.Tk().withdraw()
         messagebox.showerror("CARA could not start", f"{message}\n\nDetails: {LOGS}")
     except Exception:
-        print(message, file=sys.stderr)
+        try:  # no tkinter: plain Windows message box
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, f"{message}\n\nDetails: {LOGS}", "CARA could not start", 0x10)
+        except Exception:
+            print(message, file=sys.stderr)
     return 1
 
 

@@ -1,0 +1,72 @@
+{
+  "dataset": "vehicle_ved",
+  "generated_utc": "2026-12-07T06:54:11+00:00",
+  "source": "Vehicle Energy Dataset (VED), Oh, Leblanc & Peng 2020, Apache-2.0",
+  "match": "DIRECT operating data from real cars; NO health labels",
+  "weekly_files": 54,
+  "rows_total": 22436808,
+  "trips": 32552,
+  "duplicate_trip_ids_across_files": 0,
+  "vehicles_in_static_tables": 384,
+  "vehicle_type_counts": {
+    "ICE": 264,
+    "HEV": 93,
+    "PHEV": 24,
+    "EV": 3
+  },
+  "vehicles_with_trips": 384,
+  "trips_without_static_record": 0,
+  "trips_by_vehicle_type": {
+    "ICE": 18936,
+    "HEV": 9507,
+    "PHEV": 3605,
+    "EV": 504
+  },
+  "time_steps_clipped_to_30s": 2867,
+  "zero_distance_trips": 11,
+  "trip_distance_km": {
+    "count": 32552,
+    "min": 0.0,
+    "p01": 0.488373,
+    "median": 4.232389,
+    "p99": 20.012552,
+    "max": 112.192028,
+    "mean": 5.170708
+  },
+  "trip_duration_min": {
+    "count": 32552,
+    "min": 0.155,
+    "p01": 1.21,
+    "median": 6.88,
+    "p99": 40.943267,
+    "max": 168.681667,
+    "mean": 8.939779
+  },
+  "sample_trips": {
+    "EV": {
+      "veh_id": 455,
+      "trip": 568,
+      "rows": 706
+    },
+    "HEV": {
+      "veh_id": 477,
+      "trip": 375,
+      "rows": 797
+    },
+    "ICE": {
+      "veh_id": 189,
+      "trip": 1866,
+      "rows": 6358
+    },
+    "PHEV": {
+      "veh_id": 569,
+      "trip": 305,
+      "rows": 1873
+    }
+  },
+  "assumptions": [
+    "Time steps over 30 s clipped when integrating distance.",
+    "Statistics per signal use only samples where that signal is present.",
+    "No health label is derived from these signals (spec Module 1)."
+  ]
+}

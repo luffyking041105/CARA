@@ -32,11 +32,17 @@ __pycache__/
 *.pyc
 .venv/
 
-# Downloaded datasets (about 3.6 GB). Re-download them using the sources listed in dataset/README.md; only the
-# catalogue itself is versioned.
+# Downloaded raw datasets (about 3.6 GB): too big for git. They are attached as zip files to the GitHub Release
+# (see dataset/README.md). The cleaned, model-ready tables in dataset/processed/ (about 140 MB) ARE versioned.
 /dataset/**
 !/dataset/
 !/dataset/README.md
+!/dataset/processed/
+!/dataset/processed/**
+
+# Installer build output (the Setup.exe is attached to the GitHub Release, not committed)
+/installer/build/
+/installer/output/
 
 # Original Google Stitch export: preserved locally as a design reference, intentionally NOT published
 # (it contains personal sample data and links to third-party images and scripts).
